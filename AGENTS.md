@@ -72,10 +72,11 @@
 
 ## Safety Notes For Agents
 
-- There is currently no dedicated dry-run mode for the release flow.
-- Use `npm run next-version`, `npm run last-version`, or the equivalent CLI commands as read-only preview commands.
+- `bump` supports a dry-run mode: `semver bump --dry-run` (locally `npm run bump -- --dry-run`). It still performs the read operations needed to calculate the release (git tags, remote HEAD, Nx projects), but it does not write files, create commits, push, or create tags; each skipped write is logged as `dry-run: would ...`.
+- Use `npm run next-version`, `npm run last-version`, `npm run bump -- --dry-run`, or the equivalent CLI commands as read-only preview commands.
 - `--skipChoreCommit` on `bump` is not a dry-run flag. It skips the chore commit, but release tagging and push side effects still happen.
-- Do not run `npm run bump` unless the user explicitly wants release side effects. It can update `package.json`, create git commits, create tags, and push to the remote.
+- When changing `release.ts` or `next-version/**`, keep every new write side effect behind the `dryRun` option and cover it in `release.spec.ts` / `bump.cmd.spec.ts`.
+- Do not run `npm run bump` without `--dry-run` unless the user explicitly wants release side effects. It can update `package.json`, create git commits, create tags, and push to the remote.
 - Avoid committing generated `dist/` output unless the user asks for it.
 - Preserve packaging details when editing build-related files:
   - CLI bin mapping in `packages/semver/package.json`
