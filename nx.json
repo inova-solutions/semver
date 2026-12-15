@@ -12,7 +12,8 @@
   "extends": "nx/presets/npm.json",
   "npmScope": "inova",
   "affected": {
-    "defaultBase": "main"
+    "defaultBase": "main",
+    "legacy": true
   },
   "cli": {
     "defaultCollection": "@nx/workspace"
