@@ -814,6 +814,46 @@ describe('nextVersion unknown branch', () => {
   });
 });
 
+// Reproduces the state of this repository before the 2.0.0 release:
+// main is at 1.1.0-beta.19, the release branch releases/1.1.0 produced the first stable release 1.0.0.
+describe('nextVersion in main, after first stable release 1.0.0 from a 1.1.0 release branch', () => {
+  jest.setTimeout(90000);
+  // eslint-disable-next-line @typescript-eslint/no-empty-function
+  beforeEach(() => jest.spyOn(console, 'log').mockImplementation(() => {}));
+  afterEach(() => {
+    jest.resetAllMocks();
+    jest.restoreAllMocks();
+  });
+
+  async function repoAfterFirstStableRelease() {
+    const config = await getConfig();
+    const { cwd } = await gitRepo(false);
+    await commitAndTag('feat: first feat', '1.0.0-beta.1', cwd);
+    await commitAndTag('feat: second feat', '1.1.0-beta.18', cwd);
+    await commitAndTag('fix: a fix', '1.1.0-beta.19', cwd);
+    await gitCheckout('releases/1.1.0', 'create', { cwd });
+    await commitAndTag('fix: set to stable', '1.0.0', cwd);
+    await gitCheckout('main', 'checkout', { cwd });
+    return { cwd, config };
+  }
+
+  it.each([
+    ['feat!: update\n\nBREAKING CHANGE: ESM only', '2.0.0-beta.1'],
+    ['feat: update\n\nBREAKING CHANGE: ESM only', '2.0.0-beta.1'],
+    // without the BREAKING CHANGE footer there is no major release (angular preset ignores `!`)
+    ['feat!: update', '1.1.0-beta.20'],
+    ['feat: update', '1.1.0-beta.20'],
+    ['fix: update', '1.1.0-beta.20'],
+  ])('squash commit %j → %s', async (message, expected) => {
+    const { cwd, config } = await repoAfterFirstStableRelease();
+    await gitCommits([message], { cwd });
+
+    const version = await testNextVersion(cwd, config, {});
+
+    expect(version[0].tag).toEqual(expected);
+  });
+});
+
 async function testNextVersion(cwd: string, config: Config, options: NextVersionOptions) {
   const currentCwd = process.cwd();
   try {

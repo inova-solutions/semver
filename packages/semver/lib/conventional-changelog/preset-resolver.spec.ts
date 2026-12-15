@@ -1,0 +1,105 @@
+import { writeFileSync } from 'fs';
+import { join } from 'path';
+import { loadPreset, presetResolver } from './preset-resolver';
+import { tempDir } from '../test/path-utils';
+
+describe('loadPreset', () => {
+  it.each(['angular', 'ANGULAR', 'conventional-changelog-angular'])(
+    'loads the angular preset as "%s"',
+    async (name) => {
+      const preset = await loadPreset(name);
+
+      expect(typeof preset.recommendedBumpOpts.whatBump).toBe('function');
+      expect(preset.parserOpts).toBeDefined();
+    },
+  );
+
+  it('loads a local preset by absolute path', async () => {
+    const path = writePreset(
+      'module.exports = () => ({ parserOpts: { custom: true }, recommendedBumpOpts: { whatBump: () => ({ level: 2, reason: "custom" }) } });',
+    );
+
+    const preset = await loadPreset(path);
+
+    expect(preset.parserOpts).toEqual({ custom: true });
+    expect(await preset.recommendedBumpOpts.whatBump([])).toEqual({ level: 2, reason: 'custom' });
+  });
+
+  it('loads a preset with a default export', async () => {
+    const path = writePreset('module.exports = { default: () => ({ parserOpts: { fromDefault: true } }) };');
+
+    const preset = await loadPreset(path);
+
+    expect(preset.parserOpts).toEqual({ fromDefault: true });
+  });
+
+  it('loads an async preset', async () => {
+    const path = writePreset('module.exports = async () => ({ parserOpts: { async: true } });');
+
+    const preset = await loadPreset(path);
+
+    expect(preset.parserOpts).toEqual({ async: true });
+  });
+
+  it('loads a callback preset', async () => {
+    const path = writePreset('module.exports = (cb) => cb(null, { parserOpts: { callback: true } });');
+
+    const preset = await loadPreset(path);
+
+    expect(preset.parserOpts).toEqual({ callback: true });
+  });
+
+  it('rejects if a callback preset returns an error', async () => {
+    const path = writePreset('module.exports = (cb) => cb(new Error("preset failed"));');
+
+    await expect(loadPreset(path)).rejects.toThrow('preset failed');
+  });
+
+  it('fails for a preset which is not installed', async () => {
+    const error = await loadPreset('does-not-exist').catch((e) => e);
+
+    expect(error).toBeInstanceOf(Error);
+    expect(error.message).toBe(`Unable to load the "does-not-exist" preset. Please make sure it's installed.`);
+    expect(error.cause).toBeDefined();
+  });
+
+  it('fails for a scoped preset which is not installed', async () => {
+    await expect(loadPreset('@inova/does-not-exist')).rejects.toThrow(
+      'Unable to load the "@inova/does-not-exist" preset',
+    );
+    await expect(loadPreset('@conventional-changelog/does-not-exist')).rejects.toThrow(
+      'Unable to load the "@conventional-changelog/does-not-exist" preset',
+    );
+  });
+
+  it('fails if the preset does not export a function', async () => {
+    const path = writePreset('module.exports = { parserOpts: {} };');
+
+    const error = await loadPreset(path).catch((e) => e);
+
+    expect(error.message).toContain('Unable to load the');
+    expect(error.cause.message).toContain('does not export a function');
+  });
+});
+
+describe('presetResolver', () => {
+  it('resolves an object', async () => {
+    const preset = { parserOpts: { a: 1 } };
+    expect(await presetResolver(preset)).toBe(preset);
+  });
+
+  it('resolves a function returning a promise', async () => {
+    const preset = { parserOpts: { a: 1 } };
+    expect(await presetResolver(() => Promise.resolve(preset))).toBe(preset);
+  });
+
+  it('fails for an invalid preset', async () => {
+    await expect(presetResolver('angular')).rejects.toThrow('preset package must be a promise, function, or object');
+  });
+});
+
+function writePreset(content: string) {
+  const path = join(tempDir(), 'preset.cjs');
+  writeFileSync(path, content);
+  return path;
+}

@@ -78,12 +78,34 @@ describe('semver-helpers, increment release builds in release channel', () => {
 
   it('new feat same release should fail', () => {
     expect(() => increment('1.0.0', '1.0.0', 'minor', 'stable')).toThrow(
-      'only patches are allowed, if branch has switched from rc to stable'
+      'only patches are allowed, if branch has switched from rc to stable',
     );
   });
   it('new breaking change in an existing release should fail', () => {
     expect(() => increment('1.0.0', '1.0.0', 'major', 'stable')).toThrow(
-      'only patches are allowed, if branch has switched from rc to stable'
+      'only patches are allowed, if branch has switched from rc to stable',
+    );
+  });
+});
+
+describe('semver-helpers, edge cases', () => {
+  it('uses the last release if there is no current version', () => {
+    expect(increment(null, '1.0.0', 'minor', 'beta')).toEqual('1.1.0-beta.1');
+  });
+  it('stable release without previous stable release is 1.0.0', () => {
+    expect(increment('1.0.0-rc.3', null, 'patch', 'stable')).toEqual('1.0.0');
+  });
+  it('stable release from a prerelease cuts the prerelease', () => {
+    expect(increment('1.2.0-rc.2', '1.1.0', 'patch', 'stable')).toEqual('1.2.0');
+  });
+  it('fails for an invalid current version', () => {
+    expect(() => increment('not-a-version', '1.0.0', 'patch', 'beta')).toThrow(
+      'version not-a-version is not a valid semver',
+    );
+  });
+  it('fails for an invalid last release', () => {
+    expect(() => increment('1.0.0', 'not-a-version', 'patch', 'beta')).toThrow(
+      'version not-a-version is not a valid semver',
     );
   });
 });

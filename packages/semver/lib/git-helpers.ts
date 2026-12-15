@@ -299,7 +299,12 @@ function filterByPrefix(tags: string[], tagPrefix: string): string[] {
     .map((tag) => (tagPrefix ? tag.replace(tagPrefix, '') : tag));
 }
 
-function parseGitVersion(result: string): string {
+/**
+ * Parses the output of `git --version`.
+ * @param result Output of `git --version`.
+ * @returns The git version as semver (major.minor.patch).
+ */
+export function parseGitVersion(result: string): string {
   const version = result.match(/\d+\.\d+\.\d+/)?.[0];
   if (!version) {
     throw new Error(`Unable to parse git version from "${result.trim()}"`);

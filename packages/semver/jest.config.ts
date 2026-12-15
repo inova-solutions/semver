@@ -4,6 +4,8 @@ export default {
   preset: '../../jest.preset.js',
   globals: {},
   testEnvironment: 'node',
+  // most tests create real git repositories, which can be slow (especially on Windows)
+  testTimeout: 60000,
   transform: {
     '^.+\\.[tj]sx?$': [
       'ts-jest',
