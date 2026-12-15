@@ -64,9 +64,10 @@ Reihenfolge gemäss E7. Nach jeder Phase müssen Build, Lint und Tests grün sei
 
 - [x] Branch `updates-2026-2` ab `main` (Stand `1.1.0-beta.19`)
 - [x] AGENTS.md: Dry-Run-Abschnitt korrigiert (`011e06d`)
-- [ ] Baseline festhalten: `nx run semver:build`, `:test`, `:lint` auf Ausgangsstand ausführen und Ergebnis notieren
-- [ ] Testabdeckung messen, Lücken in kritischen Modulen (`git-helpers`, `release`, `last-version`, `next-version/**`, `conventional-changelog/**`, CLI-Commands) identifizieren
-- [ ] Fehlende Regressionstests ergänzen (noch unter Jest, damit sie die Migration absichern)
+- [x] Baseline festhalten (siehe [Baseline](#baseline-2026-12-15))
+- [x] Testabdeckung messen und Lücken identifizieren (siehe [Testabdeckung](#testabdeckung-baseline))
+- [ ] Fehlende Regressionstests ergänzen (noch unter Jest, damit sie die Migration absichern) – siehe [Regressionstests](#geplante-regressionstests)
+- [ ] Flaky Timeouts beheben (siehe Baseline)
 
 ### Phase 1 – Node 24 & Aufräumen
 
@@ -137,9 +138,84 @@ Gekoppelt, weil `@nx/eslint` 24 ESLint ≥9 voraussetzt.
 
 ## Major-Release (E6)
 
-- semver berechnet den Bump aus Conventional Commits. Für 2.0.0 braucht **mindestens ein relevanter Commit** einen `BREAKING CHANGE:`-Footer bzw. `!` (z. B. `feat!: switch package to ESM and require Node 24`).
-- **Achtung:** `chore`, `build`, `ci`, `refactor`, `test`, `docs`, `repo` stehen in `commitTypesToIgnore`. Ein `chore!:`- oder `build!:`-Commit löst **keinen** Major-Bump aus. Den Breaking-Commit daher als `feat!:` (oder `fix!:`) formulieren, am besten beim ESM-Commit (Phase 5).
+- semver berechnet den Bump aus Conventional Commits. Für 2.0.0 braucht **mindestens ein relevanter Commit** einen `BREAKING CHANGE:`-Footer bzw. `!`.
+- **Merge per Squash-Commit:** Auf `main` zählt nur die Squash-Message; die Commits auf diesem Branch sind dafür irrelevant. Die Message muss daher z. B. lauten:
+
+  ```text
+  feat!: update 2026-2 (ESM, Node 24, Nx 24, Vitest)
+
+  BREAKING CHANGE: package is ESM-only and requires Node >= 24
+  ```
+
+  Ein reines `feat: update` ergibt nur `1.1.0-beta.20` (Beta-Zähler, da `1.1.0` noch nicht stabil released ist).
+- **Achtung:** `chore`, `build`, `ci`, `refactor`, `test`, `docs`, `repo` stehen in `commitTypesToIgnore`. Ein `chore!:`- oder `build!:`-Commit löst **keinen** Major-Bump aus.
 - Nach dem Merge auf `main` entsteht `2.0.0-beta.1`; ob die Beta-Logik in `incrementPrerelease` (von `1.1.0-beta.x` aus) wirklich `2.0.0-beta.1` liefert, vorab mit `npm run next-version` prüfen und durch einen Test absichern.
+
+## Baseline (2026-12-15)
+
+Umgebung: Node 24.22.1, Git 2.56.1 (Windows), Stand `f1506c9`.
+
+| Target                | Ergebnis                                                         |
+| --------------------- | ---------------------------------------------------------------- |
+| `nx run semver:build` | grün                                                             |
+| `nx run semver:lint`  | grün                                                             |
+| `nx run semver:test`  | 8 Suites, **95 Tests grün**, ~170 s                              |
+| `:test` mit Coverage  | 2. Lauf: **2 Tests rot wegen Timeout** (Jest-Default 5 s), flaky |
+
+Flaky (Timeout 5 s, durch Coverage-Instrumentierung und Git unter Windows):
+
+- `git-helpers.spec.ts` › `isBranchUpToDate › false`
+- `last-version.spec.ts` › `versions should be undefined if no tag vor requested channel`
+
+→ Integrationstests brauchen einen höheren Timeout (in Vitest-Config global setzen, z. B. 30 s).
+
+Hinweis: Nx Cloud meldet lokal `401 Invalid Credentials` (keine Cloud-ID). Mit `NX_NO_CLOUD=true` ausführen.
+
+### Testabdeckung (Baseline)
+
+Gesamt: **Statements 67 %, Branches 64 %, Functions 75 %, Lines 68 %**.
+Nicht erfasst ist Code, der in Subprozessen läuft (z. B. in erzeugten Nx-Workspaces).
+
+| Datei                                                | Stmts | Branch | Ungetestet (wesentlich)                                                                     |
+| ---------------------------------------------------- | ----: | -----: | ------------------------------------------------------------------------------------------- |
+| `cli/semver.ts`                                      |     0 |      0 | Programmstart, Git-Versionscheck, Hilfe-Ausgabe, Fehlerbehandlung/Exit-Code                 |
+| `cli/commands/last-version.cmd.ts`                   |     0 |      0 | komplett                                                                                    |
+| `cli/commands/list.cmd.ts`                           |     0 |      0 | komplett                                                                                    |
+| `cli/commands/next-version.cmd.ts`                   |    29 |      0 | `handleCommand`, Optionen-Parsing                                                           |
+| `cli/commands/bump.cmd.ts`                           |    95 |     70 | nur Dry-Run-Warnung (mit gemockter Lib)                                                     |
+| `lib/conventional-changelog/preset-resolver.ts`      |    56 |     48 | Callback-Presets, Scoped-/Vollnamen, absolute Pfade, Fehler bei fehlendem/ungültigem Preset |
+| `lib/last-version.ts`                                |    47 |     50 | `lastVersionNx` komplett                                                                    |
+| `lib/release.ts`                                     |    65 |     58 | `bumpNxProjects`, Nx-`package.json`-Pfade (`packages/`, `libs/`, `dist/`)                   |
+| `lib/git-helpers.ts`                                 |    78 |     63 | `getGitVersion`/`parseGitVersion`, `isPr` (echte env-ci-Logik), Detached-HEAD-Fallbacks     |
+| `lib/next-version/nx-helpers.ts`                     |    72 |     67 | `projectType`-Filter (`app`/`lib`)                                                          |
+| `lib/next-version/semver-helpers.ts`                 |    86 |     89 | Fehlerpfade (ungültige Semver)                                                              |
+| `lib/config.ts`                                      |    79 |     67 | echtes Lesen von `.semver.json` (immer gemockt)                                             |
+| `lib/conventional-changelog/conventional-commits.ts` |    91 |     72 | Fehlerpfade von `git log`                                                                   |
+| `lib/next-version/next-version.ts`                   |    99 |     95 | –                                                                                           |
+
+**Befund:** Die Versionsberechnung (`next-version`, `semver-helpers`) ist sehr gut abgedeckt. Die Schichten, die das Update am stärksten trifft, sind kaum getestet:
+
+- **CLI** (commander 15, chalk 6, figlet, ESM-JSON-Import, Shebang/`bin`) → praktisch 0 %.
+- **Preset-Loading** (`require` → `import()` in Phase 5) → 56 %.
+- **env-ci** (11.x, 4 Majors) → `isPr` wird in allen Tests gemockt, Detached-HEAD-Fallback über env-ci ungetestet.
+- **Nx-Pfade** (Nx-Migration) → `lastVersionNx`, `bumpNxProjects` ungetestet.
+- **Major-Release (E6):** Breaking Changes werden nur per `BREAKING CHANGE:`-Footer getestet, nicht per `feat!:`.
+
+**Migrationsrisiko Mocks:** Mehrere Specs spionieren Modul-Exports aus (`jest.spyOn(gitHelpers, 'isPr')`, `jest.spyOn(logger, 'warn')`, `jest.spyOn(lib, …)`). Das funktioniert nur, weil der Code CJS ist; nach der ESM-Umstellung brechen diese Spies. In Phase 3 daher gleich auf `vi.mock` umstellen bzw. env-gesteuert testen.
+
+### Geplante Regressionstests
+
+Unter Jest, vor Phase 1, damit sie jede weitere Phase absichern. Priorität absteigend:
+
+1. **CLI-End-to-End** (neue Spec, CLI als Subprozess in temporärem Git-Repo):
+   `--help` (Exit 0, Banner), `next-version -o json`, `last-version -c beta -o json`, `list -a` / `list -b` / beide → Fehler, `bump --dry-run` (keine Tags/Commits), unbekannter Branch → Exit 1 mit Meldung, `-f` schreibt Output-Datei.
+   Wird nach Phase 4 mit `tsx` und nach Phase 5 gegen den gebauten `dist`-Output ausgeführt.
+2. **Preset-Resolver:** `angular`, `conventional-changelog-angular`, Scoped-Name, absoluter Pfad auf lokales CJS-Preset und ESM-Preset (`.mjs`), Callback-Preset, fehlendes Preset → Fehlermeldung mit `cause`, Export ist keine Funktion → Fehler.
+3. **Conventional Commits:** `feat!:` und `fix!:` → major; Commits mit ignorierten Typen (`chore!:`) → kein Bump; Begründungstext (`reason`).
+4. **env-ci / PR-Erkennung:** `isPr()` mit echten Umgebungsvariablen (GitHub Actions `GITHUB_EVENT_NAME=pull_request`, Azure DevOps `SYSTEM_PULLREQUEST_PULLREQUESTID`), Detached HEAD mit Branch aus CI-Umgebung.
+5. **Git-Version:** `parseGitVersion` für typische Ausgaben (`git version 2.56.1.windows.2`, Apple Git), Fehler bei unparsbarem Output.
+6. **Nx-Pfade:** `lastVersion` mit `workspace: 'nx'`; `release` mit `workspace: 'nx'` bumpt `packages/<lib>/package.json` und `dist/…/package.json`; `projectType`-Filter. In bestehende `next-version.nx.spec.ts`-Umgebung integrieren (Workspace-Erzeugung ist teuer).
+7. **Kleinkram:** `semver-helpers`-Fehlerpfade, echtes Lesen von `.semver.json`.
 
 ## Offene Punkte / Risiken
 
