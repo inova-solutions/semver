@@ -10,7 +10,7 @@ import {
   getChannel,
   BaseContext,
 } from '../../lib';
-import { debug, warn } from '../../lib/logger';
+import { debug, json, setJsonOutput, warn } from '../../lib/logger';
 import { addOptions as addNextVersionOptions } from './next-version.cmd';
 
 /**
@@ -29,6 +29,7 @@ export function addBumpCmd(program: Command) {
 
 async function handleCommand(options: BumpOptions) {
   const isOutputJson = options.output === 'json';
+  setJsonOutput(isOutputJson);
   if (options.dryRun && !isOutputJson) {
     warn('dry-run mode enabled');
   }
@@ -50,6 +51,6 @@ async function handleCommand(options: BumpOptions) {
   const bumpCtx = await release(ctx, options);
 
   if (bumpCtx && isOutputJson) {
-    console.log(bumpCtx);
+    json(bumpCtx);
   }
 }

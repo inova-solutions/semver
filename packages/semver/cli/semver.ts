@@ -35,7 +35,7 @@ async function main() {
       program.outputHelp();
     }
   } catch (error) {
-    console.log(chalk.red(error));
+    console.error(chalk.red(error));
     process.exit(1);
   }
 }
@@ -58,7 +58,7 @@ function createProgram(gitVersion: string) {
 async function checkGitVersion(): Promise<string> {
   const gitVersion = await getGitVersion();
   if (ltSemver(gitVersion, MIN_GIT_VERSION)) {
-    console.log(chalk.red(`[${CLI_NAME}]: Git version ${MIN_GIT_VERSION} is required. Found ${gitVersion}.`));
+    console.error(chalk.red(`[${CLI_NAME}]: Git version ${MIN_GIT_VERSION} is required. Found ${gitVersion}.`));
     process.exit(1);
   }
   return gitVersion;

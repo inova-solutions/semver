@@ -1,6 +1,6 @@
 import { valid as validSemver } from 'semver';
 import { existsSync, readFile, writeFile, rm } from 'fs';
-import { debug, info, warn } from './logger';
+import { debug, info, json, warn } from './logger';
 import { nxAffectedProjects } from './next-version/nx-helpers';
 import { addGitTag, commit, isBranchUpToDate, push } from './git-helpers';
 import { BaseContext, BumpOptions, ProjectType, VersionResult } from './models';
@@ -18,8 +18,8 @@ export async function release(ctx: BaseContext, options: BumpOptions): Promise<B
   // check if branch is up to date
   if (!(await isBranchUpToDate())) {
     ctx.warning = `The local branch is behind the remote one, therefore a new version won't be published.`;
-    if (options.output === 'json') {
-      console.log(ctx);
+    if (isOutputJson) {
+      json(ctx);
     } else {
       warn(ctx.warning);
     }
@@ -61,7 +61,7 @@ export async function release(ctx: BaseContext, options: BumpOptions): Promise<B
       ctx.versions.filter((nextVersion) => nextVersion.project),
       options.projectType,
       options.dryRun,
-      isOutputJson
+      isOutputJson,
     );
     hasChanges = true;
   }
@@ -75,7 +75,7 @@ export async function release(ctx: BaseContext, options: BumpOptions): Promise<B
         `chore(release): ${mainVersion.tag}
 [skip ci]
     `,
-        isOutputJson ? 'ignore' : undefined
+        isOutputJson ? 'ignore' : undefined,
       );
       await push(isOutputJson ? 'ignore' : undefined);
     }
@@ -101,7 +101,7 @@ async function bumpNxProjects(
   nextVersions: VersionResult[],
   projectType: ProjectType,
   dryRun = false,
-  isOutputJson = false
+  isOutputJson = false,
 ) {
   const allProjects = await nxAffectedProjects(undefined, projectType);
 
@@ -121,10 +121,10 @@ async function bumpNxProjects(
               } else {
                 await updatePackageJson(packageJson, packageJsonPath);
               }
-            })
+            }),
         );
       }
-    })
+    }),
   );
 }
 

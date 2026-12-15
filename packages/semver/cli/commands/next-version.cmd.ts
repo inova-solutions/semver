@@ -9,7 +9,7 @@ import {
   isDetachedHead,
   BaseContext,
 } from '../../lib';
-import { debug, info } from '../../lib/logger';
+import { debug, info, json, setJsonOutput } from '../../lib/logger';
 
 /**
  * Adds a subcommand to the program for emitting the next version.
@@ -44,6 +44,7 @@ export function addOptions(cmd: Command): Command {
 
 async function handleCommand(options: NextVersionOptions) {
   const isOutputJson = options.output === 'json';
+  setJsonOutput(isOutputJson);
   const config = await getConfig();
   const channel = await getChannel(config);
   const currentBranch = await getCurrentBranch();
@@ -62,7 +63,7 @@ async function handleCommand(options: NextVersionOptions) {
   // no context in a pull request build, the warning was already printed by `nextVersion`
   if (!ctx) return;
 
-  if (isOutputJson) console.log(ctx);
+  if (isOutputJson) json(ctx);
 
   if (ctx.versions)
     info(!isOutputJson, `next version(s): ${chalk.greenBright.bold(ctx.versions.map((v) => v.tag).join(', '))}`);

@@ -14,6 +14,8 @@ jest.mock('../../lib', () => ({
 
 jest.mock('../../lib/logger', () => ({
   debug: jest.fn(),
+  json: jest.fn(),
+  setJsonOutput: jest.fn(),
   warn: jest.fn(),
 }));
 
@@ -44,7 +46,7 @@ describe('bump command', () => {
       expect.objectContaining({
         versions: [{ tag: '1.0.0-beta.2', version: '1.0.0-beta.2' }],
       }),
-      expect.objectContaining({ dryRun: true })
+      expect.objectContaining({ dryRun: true }),
     );
   });
 });

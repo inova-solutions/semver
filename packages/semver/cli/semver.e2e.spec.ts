@@ -46,7 +46,8 @@ describe('semver CLI (e2e)', () => {
       const result = await runCli(['next-version'], cwd);
 
       expect(result.code).toBe(1);
-      expect(result.output).toContain(ERRORS.UNKNOWN_BRANCH);
+      expect(result.stderr).toContain(ERRORS.UNKNOWN_BRANCH);
+      expect(result.stdout).not.toContain(ERRORS.UNKNOWN_BRANCH);
     });
 
     it('reads .semver.json from the working directory', async () => {
@@ -108,15 +109,44 @@ describe('semver CLI (e2e)', () => {
       expect(result.stdout).toContain('next version(s): 1.0.0-beta.2');
     });
 
-    it('--output json prints the context', async () => {
+    it('--output json prints the context as valid JSON', async () => {
       const cwd = await repoWithFeat();
 
       const result = await runCli(['next-version', '-o', 'json'], cwd);
 
       expect(result.code).toBe(0);
-      expect(result.stdout).toContain('versions');
-      expect(result.stdout).toContain('1.0.0-beta.2');
-      expect(result.stdout).not.toContain('next version(s)');
+      expect(JSON.parse(result.stdout)).toEqual({
+        config: expect.objectContaining({ betaBranchName: 'main', releaseBranchName: 'releases/*' }),
+        channel: 'beta',
+        currentBranch: 'main',
+        versions: [{ tag: '1.0.0-beta.2', version: '1.0.0-beta.2' }],
+      });
+      expect(result.output).not.toContain('next version(s)');
+    });
+
+    it('--output json with --debug keeps stdout valid JSON and logs to stderr', async () => {
+      const cwd = await repoWithFeat();
+
+      const result = await runCli(['next-version', '-o', 'json', '-d'], cwd);
+
+      expect(result.code).toBe(0);
+      expect(JSON.parse(result.stdout).versions).toEqual([{ tag: '1.0.0-beta.2', version: '1.0.0-beta.2' }]);
+      expect(result.stderr).toContain('current branch is main');
+    });
+
+    it('--output json prints the warning as valid JSON in a pull request build', async () => {
+      const cwd = await repoWithFeat();
+
+      const result = await runCli(['next-version', '-o', 'json'], cwd, {
+        GITHUB_ACTIONS: 'true',
+        GITHUB_EVENT_NAME: 'pull_request',
+        GITHUB_REF: 'refs/pull/1/merge',
+      });
+
+      expect(result.code).toBe(0);
+      const ctx = JSON.parse(result.stdout);
+      expect(ctx.warning).toContain('triggered by a pull request');
+      expect(ctx.versions).toBeUndefined();
     });
 
     it('--outputFile writes the versions as JSON', async () => {
@@ -187,6 +217,20 @@ describe('semver CLI (e2e)', () => {
 
       expect(result.code).toBe(0);
       expect(result.stdout).toContain('last version(s): 1.0.0-beta.1');
+    });
+
+    it('--output json prints the context as valid JSON', async () => {
+      const { cwd } = await gitRepo(false);
+      await gitCommits(['feat: a feat for version 1'], { cwd });
+      await gitTagVersion('1.0.0-beta.1', undefined, { cwd });
+
+      const result = await runCli(['last-version', '-o', 'json', '-d'], cwd);
+
+      expect(result.code).toBe(0);
+      expect(JSON.parse(result.stdout)).toEqual(
+        expect.objectContaining({ channel: 'beta', versions: [{ tag: '1.0.0-beta.1', version: '1.0.0-beta.1' }] }),
+      );
+      expect(result.stderr).toContain('current branch is main');
     });
 
     it('--channel selects the channel, independent of the branch', async () => {
@@ -284,6 +328,27 @@ describe('semver CLI (e2e)', () => {
       if (process.platform !== 'win32') expect(commitMessage).toBe('chore(release): 1.0.0-beta.2\n[skip ci]');
       expect(await lastCommitAuthor(cwd)).toBe('inova-semver-bot <inova-semver-bot@inova.ch>');
       expect(await remoteTags(repositoryUrl, cwd)).toContain('1.0.0-beta.2');
+    });
+
+    it('--output json prints only the context as valid JSON', async () => {
+      const { cwd, repositoryUrl } = await repoWithRemote();
+
+      const result = await runCli(['bump', '-o', 'json'], cwd);
+
+      expect(result.code).toBe(0);
+      expect(JSON.parse(result.stdout).versions).toEqual([{ tag: '1.0.0-beta.2', version: '1.0.0-beta.2' }]);
+      expect(await remoteTags(repositoryUrl, cwd)).toContain('1.0.0-beta.2');
+    });
+
+    it('--dry-run with --output json prints valid JSON and does not change anything', async () => {
+      const { cwd, repositoryUrl } = await repoWithRemote();
+
+      const result = await runCli(['bump', '--dry-run', '-o', 'json'], cwd);
+
+      expect(result.code).toBe(0);
+      expect(JSON.parse(result.stdout).versions).toEqual([{ tag: '1.0.0-beta.2', version: '1.0.0-beta.2' }]);
+      expect(await localTags(cwd)).not.toContain('1.0.0-beta.2');
+      expect(await remoteTags(repositoryUrl, cwd)).not.toContain('1.0.0-beta.2');
     });
 
     it('--skipChoreCommit only creates the tag', async () => {

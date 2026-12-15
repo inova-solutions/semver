@@ -3,7 +3,7 @@ import { Config, isBetaBranch, isReleaseBranch } from '../config';
 import { conventionalRecommendedBump } from '../conventional-changelog/conventional-commits';
 import { getAllTags, isPr, lastSemverTag } from '../git-helpers';
 import { increment } from './semver-helpers';
-import { debug, info, warn } from '../logger';
+import { debug, info, json, warn } from '../logger';
 import { nxAffectedProjects } from './nx-helpers';
 import { ERRORS } from '../constants';
 import { NextVersionOptions, VersionResult, Channel, BaseContext } from '../models';
@@ -24,8 +24,8 @@ export async function nextVersion(context: BaseContext, options: NextVersionOpti
   // check if is a PR
   if (isPr()) {
     context.warning = `This run was triggered by a pull request and therefore a new version won't be published.`;
-    if (options.output === 'json') {
-      console.log(context);
+    if (isOutputJson) {
+      json(context);
     } else {
       warn(context.warning);
     }
@@ -53,7 +53,7 @@ export async function nextVersion(context: BaseContext, options: NextVersionOpti
         tagPrefix,
         output: options.output,
       },
-      context
+      context,
     );
   }
   if (recommendedBump === undefined && lastTag) return context;
@@ -66,7 +66,11 @@ export async function nextVersion(context: BaseContext, options: NextVersionOpti
 
   let packageTags: VersionResult[] = [];
   if (options.workspace === 'nx') {
-    packageTags = await nextVersionNx(context, { bump, tagPrefix, debug: options.debug, path: options.path, projectType: options.projectType }, lastTag);
+    packageTags = await nextVersionNx(
+      context,
+      { bump, tagPrefix, debug: options.debug, path: options.path, projectType: options.projectType },
+      lastTag,
+    );
   }
 
   const incrementedVersion = increment(lastTag, lastReleaseTag, bump, channel, isSwitchingToStable);
@@ -108,7 +112,7 @@ async function lastSemverReleaseTag(options: { channel: Channel; tagPrefix?: str
 async function nextVersionNx(
   context: BaseContext,
   options: NextVersionOptions,
-  lastTag: string
+  lastTag: string,
 ): Promise<VersionResult[]> {
   const isOutputJson = options.output === 'json';
   const mainTagPrefix = options.tagPrefix ? options.tagPrefix : '';

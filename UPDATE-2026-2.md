@@ -145,13 +145,23 @@ Gekoppelt, weil `@nx/eslint` 24 ESLint ≥9 voraussetzt.
   ```text
   feat: update 2026-2 (ESM, Node 24, Nx 24, Vitest)
 
-  BREAKING CHANGE: package is ESM-only and requires Node >= 24
+  BREAKING CHANGE: package is ESM-only and requires Node >= 24.
+  `--output json` now prints valid JSON; in JSON mode log lines go to stderr.
   ```
 
   Ohne Footer ergeben `feat: update` **und** `feat!: update` nur `1.1.0-beta.20` (Beta-Zähler, da `1.1.0` noch nicht stabil released ist).
 
 - **Achtung:** `chore`, `build`, `ci`, `refactor`, `test`, `docs`, `repo` stehen in `commitTypesToIgnore`. Ein `refactor:`-Commit mit `BREAKING CHANGE:`-Footer löst **keinen** Major-Bump aus.
 - Das Szenario dieses Repos (main auf `1.1.0-beta.19`, erstes Stable `1.0.0` aus `releases/1.1.0`) ist in `next-version.spec.ts` abgebildet: mit Footer → `2.0.0-beta.1`.
+
+### Breaking Changes für Clients (Changelog)
+
+| Änderung                                                                                                                                    | Betroffen                                                                                       | Nicht betroffen                                                                     |
+| ------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Paket ist ESM-only, Node >= 24                                                                                                              | Nutzer mit älterem Node; CJS-Nutzer der Library-API ohne `require(esm)`                         | CLI-Nutzer auf Node 24                                                              |
+| `--output json` (`next-version`, `last-version`, `bump`) gibt echtes JSON (`JSON.stringify`, 2 Leerzeichen) statt `util.inspect`-Format aus | Clients, die die bisherige Ausgabe per Regex/`grep` (z. B. `version: '…'`) oder `eval` auslesen | `-f/--outputFile` (war schon JSON), Ausgabe ohne `-o json`, Exit-Codes, Library-API |
+| Im JSON-Modus gehen Debug-, Info- und Warnzeilen auf **stderr**; stdout enthält nur das JSON-Dokument                                       | Clients, die Warnungen bei `-o json` auf stdout erwarten                                        | –                                                                                   |
+| Fehlermeldungen des CLI (z. B. unbekannter Branch, Git-Version) gehen immer auf **stderr** (Exit-Code unverändert 1)                        | Clients, die Fehlertexte auf stdout auswerten                                                   | Auswertung über Exit-Code                                                           |
 
 ## Baseline (2026-12-15)
 
@@ -230,15 +240,15 @@ Ursprünglicher Plan (alle Punkte umgesetzt):
 
 ### Gefundene Bugs und Auffälligkeiten
 
-| #   | Befund                                                                                                                                       | Status                                                                                           |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
-| B1  | `semver next-version` stürzt in PR-Builds ab (`TypeError: Cannot read properties of null (reading 'versions')`, Exit 1)                      | **behoben** in `next-version.cmd.ts`, E2E-Test                                                   |
-| B2  | `feat!:` wird vom Angular-Preset nicht erkannt → nur Patch; `chore!:`/`build!:` werden dadurch nicht ignoriert, sondern als Patch gezählt    | Verhalten in Tests festgehalten; nach Preset-Update prüfen                                       |
-| B3  | Unter Windows fehlt `[skip ci]` im Release-Commit: `git commit -m "…"` via `execSync` läuft über `cmd.exe` und schneidet am Zeilenumbruch ab | offen; Fix: `execFileSync('git', ['commit', '-m', message])` (auch robuster gegen Sonderzeichen) |
-| B4  | `--output json` gibt kein JSON aus, sondern `util.inspect`-Format (`console.log(ctx)`)                                                       | offen; Änderung wäre Breaking → ggf. im Major mitnehmen (`JSON.stringify`)                       |
-| B5  | Ohne Befehl beendet commander mit Exit 1 und Hilfe auf stderr; der `console.clear()`/`outputHelp()`-Zweig in `cli/semver.ts` ist toter Code  | offen, kosmetisch                                                                                |
-| B6  | `--projectType lib`: `nx show projects --pattern=*-lib` filtert mit Nx 16 nicht, im Code wird nur nach `app` nachgefiltert                   | Verhalten festgehalten; nach Nx-Migration prüfen                                                 |
-| B7  | `getOrigin()` in `git-helpers.ts` gibt nichts zurück und wird nirgends verwendet                                                             | offen; entfernen                                                                                 |
+| #   | Befund                                                                                                                                       | Status                                                                                                   |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
+| B1  | `semver next-version` stürzt in PR-Builds ab (`TypeError: Cannot read properties of null (reading 'versions')`, Exit 1)                      | **behoben** in `next-version.cmd.ts`, E2E-Test                                                           |
+| B2  | `feat!:` wird vom Angular-Preset nicht erkannt → nur Patch; `chore!:`/`build!:` werden dadurch nicht ignoriert, sondern als Patch gezählt    | Verhalten in Tests festgehalten; nach Preset-Update prüfen                                               |
+| B3  | Unter Windows fehlt `[skip ci]` im Release-Commit: `git commit -m "…"` via `execSync` läuft über `cmd.exe` und schneidet am Zeilenumbruch ab | offen; Fix: `execFileSync('git', ['commit', '-m', message])` (auch robuster gegen Sonderzeichen)         |
+| B4  | `--output json` gibt kein JSON aus, sondern `util.inspect`-Format (`console.log(ctx)`)                                                       | **behoben** (Major): `JSON.stringify`, Logs im JSON-Modus und Fehler auf stderr; E2E-Tests parsen stdout |
+| B5  | Ohne Befehl beendet commander mit Exit 1 und Hilfe auf stderr; der `console.clear()`/`outputHelp()`-Zweig in `cli/semver.ts` ist toter Code  | offen, kosmetisch                                                                                        |
+| B6  | `--projectType lib`: `nx show projects --pattern=*-lib` filtert mit Nx 16 nicht, im Code wird nur nach `app` nachgefiltert                   | Verhalten festgehalten; nach Nx-Migration prüfen                                                         |
+| B7  | `getOrigin()` in `git-helpers.ts` gibt nichts zurück und wird nirgends verwendet                                                             | offen; entfernen                                                                                         |
 
 ## Offene Punkte / Risiken
 
@@ -254,3 +264,4 @@ Ursprünglicher Plan (alle Punkte umgesetzt):
 | 2026-12-15 | Branch angelegt, AGENTS.md Dry-Run korrigiert | `011e06d`       |
 | 2026-12-15 | Abhängigkeitsanalyse, Entscheidungen E1–E7    | dieses Dokument |
 | 2026-12-15 | Regressionstests, Fix B1, Timeout             | 179 Tests grün  |
+| 2026-12-15 | Fix B4: echtes JSON bei `--output json`       | siehe Commit    |
