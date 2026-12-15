@@ -323,9 +323,7 @@ describe('semver CLI (e2e)', () => {
       expect(result.code).toBe(0);
       expect(JSON.parse(readFileSync(join(cwd, 'package.json'), 'utf-8')).version).toBe('1.0.0-beta.2');
       const commitMessage = await lastCommitMessage(cwd);
-      expect(commitMessage.split('\n')[0]).toBe('chore(release): 1.0.0-beta.2');
-      // On Windows the commit runs through cmd.exe, which cuts the message at the line break (known issue)
-      if (process.platform !== 'win32') expect(commitMessage).toBe('chore(release): 1.0.0-beta.2\n[skip ci]');
+      expect(commitMessage).toBe('chore(release): 1.0.0-beta.2\n[skip ci]');
       expect(await lastCommitAuthor(cwd)).toBe('inova-semver-bot <inova-semver-bot@inova.ch>');
       expect(await remoteTags(repositoryUrl, cwd)).toContain('1.0.0-beta.2');
     });

@@ -1,4 +1,4 @@
-import { exec, execSync, StdioOptions } from 'child_process';
+import { exec, execFileSync, execSync, StdioOptions } from 'child_process';
 import { valid as validSemver, sort as sortSemver, SemVer } from 'semver';
 import { isBetaBranch, isReleaseBranch } from './config';
 import { ERRORS } from './constants';
@@ -130,8 +130,8 @@ export async function getAllTags(options: SemverTagOptions): Promise<string[]> {
  * @param stdio Option  to configure the pipes that are established between the parent and child process.
  */
 export function addGitTag(gitTag: string, commit = 'HEAD', stdio: StdioOptions = undefined): void {
-  execSync(`git tag ${gitTag} ${commit}`, { stdio });
-  execSync(`git push origin ${gitTag}`, { stdio });
+  git(['tag', gitTag, commit], stdio);
+  git(['push', 'origin', gitTag], stdio);
 }
 
 /**
@@ -147,8 +147,8 @@ export function getOrigin() {
  * @param stdio Option  to configure the pipes that are established between the parent and child process.
  */
 export function commit(message: string, stdio: StdioOptions = undefined): void {
-  execSync(`git add .`, { stdio });
-  execSync(`git commit -m "${message}"`, { stdio });
+  git(['add', '.'], stdio);
+  git(['commit', '-m', message], stdio);
 }
 
 /**
@@ -158,10 +158,21 @@ export function commit(message: string, stdio: StdioOptions = undefined): void {
 export async function push(stdio: StdioOptions = undefined): Promise<void> {
   if (await isDetachedHead()) {
     const branch = await getCurrentBranch();
-    execSync(`git push origin HEAD:${branch}`, { stdio });
+    git(['push', 'origin', `HEAD:${branch}`], stdio);
   } else {
-    execSync(`git push`, { stdio });
+    git(['push'], stdio);
   }
+}
+
+/**
+ * Runs git with the given arguments without a shell.
+ * The arguments are passed unchanged, so multi-line messages and special characters are safe on every platform
+ * (with a shell, `cmd.exe` on Windows cuts a commit message at the first line break).
+ * @param args Arguments for git.
+ * @param stdio Option to configure the pipes that are established between the parent and child process.
+ */
+function git(args: string[], stdio: StdioOptions): void {
+  execFileSync('git', args, { stdio });
 }
 
 /**

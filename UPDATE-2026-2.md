@@ -240,15 +240,15 @@ Ursprünglicher Plan (alle Punkte umgesetzt):
 
 ### Gefundene Bugs und Auffälligkeiten
 
-| #   | Befund                                                                                                                                       | Status                                                                                                   |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| B1  | `semver next-version` stürzt in PR-Builds ab (`TypeError: Cannot read properties of null (reading 'versions')`, Exit 1)                      | **behoben** in `next-version.cmd.ts`, E2E-Test                                                           |
-| B2  | `feat!:` wird vom Angular-Preset nicht erkannt → nur Patch; `chore!:`/`build!:` werden dadurch nicht ignoriert, sondern als Patch gezählt    | Verhalten in Tests festgehalten; nach Preset-Update prüfen                                               |
-| B3  | Unter Windows fehlt `[skip ci]` im Release-Commit: `git commit -m "…"` via `execSync` läuft über `cmd.exe` und schneidet am Zeilenumbruch ab | offen; Fix: `execFileSync('git', ['commit', '-m', message])` (auch robuster gegen Sonderzeichen)         |
-| B4  | `--output json` gibt kein JSON aus, sondern `util.inspect`-Format (`console.log(ctx)`)                                                       | **behoben** (Major): `JSON.stringify`, Logs im JSON-Modus und Fehler auf stderr; E2E-Tests parsen stdout |
-| B5  | Ohne Befehl beendet commander mit Exit 1 und Hilfe auf stderr; der `console.clear()`/`outputHelp()`-Zweig in `cli/semver.ts` ist toter Code  | offen, kosmetisch                                                                                        |
-| B6  | `--projectType lib`: `nx show projects --pattern=*-lib` filtert mit Nx 16 nicht, im Code wird nur nach `app` nachgefiltert                   | Verhalten festgehalten; nach Nx-Migration prüfen                                                         |
-| B7  | `getOrigin()` in `git-helpers.ts` gibt nichts zurück und wird nirgends verwendet                                                             | offen; entfernen                                                                                         |
+| #   | Befund                                                                                                                                       | Status                                                                                                                                             |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| B1  | `semver next-version` stürzt in PR-Builds ab (`TypeError: Cannot read properties of null (reading 'versions')`, Exit 1)                      | **behoben** in `next-version.cmd.ts`, E2E-Test                                                                                                     |
+| B2  | `feat!:` wird vom Angular-Preset nicht erkannt → nur Patch; `chore!:`/`build!:` werden dadurch nicht ignoriert, sondern als Patch gezählt    | Verhalten in Tests festgehalten; nach Preset-Update prüfen                                                                                         |
+| B3  | Unter Windows fehlt `[skip ci]` im Release-Commit: `git commit -m "…"` via `execSync` läuft über `cmd.exe` und schneidet am Zeilenumbruch ab | **behoben**: alle schreibenden git-Aufrufe (`tag`, `commit`, `push`) per `execFileSync` ohne Shell; Tests prüfen `[skip ci]` auf allen Plattformen |
+| B4  | `--output json` gibt kein JSON aus, sondern `util.inspect`-Format (`console.log(ctx)`)                                                       | **behoben** (Major): `JSON.stringify`, Logs im JSON-Modus und Fehler auf stderr; E2E-Tests parsen stdout                                           |
+| B5  | Ohne Befehl beendet commander mit Exit 1 und Hilfe auf stderr; der `console.clear()`/`outputHelp()`-Zweig in `cli/semver.ts` ist toter Code  | offen, kosmetisch                                                                                                                                  |
+| B6  | `--projectType lib`: `nx show projects --pattern=*-lib` filtert mit Nx 16 nicht, im Code wird nur nach `app` nachgefiltert                   | Verhalten festgehalten; nach Nx-Migration prüfen                                                                                                   |
+| B7  | `getOrigin()` in `git-helpers.ts` gibt nichts zurück und wird nirgends verwendet                                                             | offen; entfernen                                                                                                                                   |
 
 ## Offene Punkte / Risiken
 
@@ -259,9 +259,10 @@ Ursprünglicher Plan (alle Punkte umgesetzt):
 
 ## Log
 
-| Datum      | Schritt                                       | Ergebnis        |
-| ---------- | --------------------------------------------- | --------------- |
-| 2026-12-15 | Branch angelegt, AGENTS.md Dry-Run korrigiert | `011e06d`       |
-| 2026-12-15 | Abhängigkeitsanalyse, Entscheidungen E1–E7    | dieses Dokument |
-| 2026-12-15 | Regressionstests, Fix B1, Timeout             | 179 Tests grün  |
-| 2026-12-15 | Fix B4: echtes JSON bei `--output json`       | siehe Commit    |
+| Datum      | Schritt                                            | Ergebnis        |
+| ---------- | -------------------------------------------------- | --------------- |
+| 2026-12-15 | Branch angelegt, AGENTS.md Dry-Run korrigiert      | `011e06d`       |
+| 2026-12-15 | Abhängigkeitsanalyse, Entscheidungen E1–E7         | dieses Dokument |
+| 2026-12-15 | Regressionstests, Fix B1, Timeout                  | 179 Tests grün  |
+| 2026-12-15 | Fix B4: echtes JSON bei `--output json`            | `6f747a3`       |
+| 2026-12-15 | Fix B3: git ohne Shell (`[skip ci]` unter Windows) | 184 Tests grün  |

@@ -186,8 +186,8 @@ describe('nextVersion in main, for nx workspace', () => {
     expect(libB).toEqual({ project: 'lib-b', tag: 'lib-b/v1.0.0-beta.2', version: '1.0.0-beta.2' });
     expect(readVersion(join(cwd, 'packages', 'lib-b', 'package.json'))).toBe('1.0.0-beta.2');
     expect(readVersion(join(cwd, 'dist', 'packages', 'lib-b', 'package.json'))).toBe('1.0.0-beta.2');
-    const lastCommit = (await execa('git', ['log', '-1', '--pretty=%s'], { cwd })).stdout;
-    expect(lastCommit).toBe(`chore(release): ${ctx.versions.find((v) => !v.project).tag}`);
+    const lastCommit = (await execa('git', ['log', '-1', '--pretty=%B'], { cwd })).stdout.trim();
+    expect(lastCommit).toBe(`chore(release): ${ctx.versions.find((v) => !v.project).tag}\n[skip ci]`);
     const remoteTags = (await execa('git', ['ls-remote', '--tags', 'origin'], { cwd })).stdout;
     expect(remoteTags).toContain('refs/tags/lib-b/v1.0.0-beta.2');
   });
