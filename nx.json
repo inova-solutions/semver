@@ -1,25 +1,15 @@
 {
-  "tasksRunnerOptions": {
-    "default": {
-      "runner": "nx-cloud",
-      "options": {
-        "cacheableOperations": ["build", "lint", "test", "e2e"],
-        "parallel": 1,
-        "accessToken": "MjViNjZjMWEtNDkwYy00MmVkLWE4MGQtNTI2NTg5MmU1YzUwfHJlYWQtd3JpdGU="
-      }
-    }
-  },
+  "$schema": "./node_modules/nx/schemas/nx-schema.json",
   "extends": "nx/presets/npm.json",
-  "npmScope": "inova",
+  "neverConnectToCloud": true,
   "affected": {
     "defaultBase": "main",
     "legacy": true
   },
-  "cli": {
-    "defaultCollection": "@nx/workspace"
-  },
-  "$schema": "./node_modules/nx/schemas/nx-schema.json",
   "targetDefaults": {
+    "build": {
+      "cache": true
+    },
     "test": {
       "inputs": ["default", "^default", "{workspaceRoot}/jest.preset.js"]
     },

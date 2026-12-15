@@ -43,7 +43,7 @@
 | ----------------------------------------------------------------------- | ----------- | --------- | -------------------------------------------------- |
 | `nx`, `@nx/eslint`, `@nx/eslint-plugin`, `@nx/js`, `@nx/workspace`      | 22.5.4      | 24.1.1    | via `nx migrate`                                   |
 | `@nx/jest`                                                              | 22.5.4      | entfällt  | → `@nx/vitest` 24.1.1                              |
-| `nx-cloud`                                                              | 19.1.0      | 19.1.5    |                                                    |
+| `nx-cloud`                                                              | 19.1.0      | entfällt  | Nx Cloud abgeschaltet (Phase 2)                    |
 | `eslint`                                                                | 8.57.1      | 10.x      | **v8 ist EOL/deprecated**; Umstieg auf Flat Config |
 | `@typescript-eslint/*`                                                  | 8.57.1      | 8.76.0    | ggf. Meta-Paket `typescript-eslint`                |
 | `eslint-config-prettier`                                                | 10.1.8      | 10.2.0    |                                                    |
@@ -94,7 +94,7 @@ Gekoppelt, weil `@nx/eslint` 24 ESLint ≥9 voraussetzt.
 - [x] Entfernte Executors `@nx/eslint:lint` und `@nx/jest:jest` → inferierte Targets über `@nx/eslint/plugin` und `@nx/jest/plugin` in `nx.json`; Lint läuft vom Workspace-Root und prüft zusätzlich `packages/semver/eslint.config.mjs`
 - [x] `npx nx show projects` (in `lib/next-version/nx-helpers.ts`) läuft in den Tests gegen erzeugte Nx-16-Workspaces → unverändert grün
 - [x] `migrations.json` und `tools/ai-migrations/` entfernt
-- [ ] Offen (nicht Teil der Migration): `nx.json` enthält veraltete Einträge (`tasksRunnerOptions` mit `nx-cloud`-Runner und **read-write `accessToken` im Klartext**, `npmScope`, `cli.defaultCollection`); Nx 24 akzeptiert sie noch. `affected.legacy: true` wurde von der Migration gesetzt (bisheriges Verhalten)
+- [x] Nx Cloud abgeschaltet: `tasksRunnerOptions` (Runner + Token, Token laut Cloud-Interface ohnehin ungültig) und die veralteten `npmScope`/`cli.defaultCollection` aus `nx.json` entfernt, `neverConnectToCloud: true`, `nx-cloud` deinstalliert; `build` per `targetDefaults.build.cache` weiter lokal gecacht. `NX_NO_CLOUD=true` ist nicht mehr nötig. `affected.legacy: true` stammt aus der Migration (bisheriges Verhalten)
 
 ### Phase 3 – Jest → Vitest
 
@@ -187,7 +187,7 @@ Flaky (Timeout 5 s, durch Coverage-Instrumentierung und Git unter Windows):
 
 → Integrationstests brauchen einen höheren Timeout (in Vitest-Config global setzen, z. B. 30 s).
 
-Hinweis: Nx Cloud meldet lokal `401 Invalid Credentials` (keine Cloud-ID). Mit `NX_NO_CLOUD=true` ausführen.
+Hinweis: Nx Cloud meldete lokal `401 Invalid Credentials`; seit Phase 2 ist Nx Cloud abgeschaltet.
 
 ### Testabdeckung (Baseline)
 
