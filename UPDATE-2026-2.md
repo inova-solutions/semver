@@ -109,9 +109,10 @@ Gekoppelt, weil `@nx/eslint` 24 ESLint ≥9 voraussetzt.
 
 ### Phase 4 – ts-node → tsx
 
-- [ ] Root-Skripte `start`, `last-version`, `next-version`, `bump` auf `tsx` umstellen
-- [ ] `start`: `nodemon … ts-node …` → `tsx watch …`; `nodemon` entfernen
-- [ ] CI-Publish-Schritt (`npm run bump`) läuft damit über tsx – verifizieren
+- [x] Root-Skripte `start`, `last-version`, `next-version`, `bump` auf `tsx` 4.23.16 umgestellt (`tsx --tsconfig ./packages/semver/tsconfig.lib.json …`); E2E-Tests starten das CLI mit `node --import tsx` (`TSX_TSCONFIG_PATH`)
+- [x] `start`: `tsx watch …`; `ts-node` und `nodemon` entfernt
+- [x] CI-Publish-Schritt (`npm run bump`) läuft damit über tsx: `bump` ist in den E2E-Tests über tsx abgedeckt (echter Lauf, `--dry-run`, PR); `npm run last-version` und `--help` lokal geprüft. Echter CI-Lauf erst nach dem Merge
+- [x] Dabei gefunden: B10 (`last-version -c <channel> --workspace nx` scheitert auf Feature-Branches) → behoben
 
 ### Phase 5 – ESM-Umstellung
 
@@ -258,6 +259,7 @@ Ursprünglicher Plan (alle Punkte umgesetzt):
 | B7  | `getOrigin()` in `git-helpers.ts` gibt nichts zurück und wird nirgends verwendet                                                                                                                                                                                                                                                                                            | offen; entfernen                                                                                                                                                                                                                                                                       |
 | B8  | Nx-Workspaces ab Nx 20 (TS-Solution/npm-Workspaces) benennen Projekte nach dem Paketnamen (`@org/lib-a`). `bump` sucht dann `packages/@org/lib-a/package.json` → Version wird **stillschweigend nicht** angehoben (nur Tag). Pfad sollte über `nx show project <name> --json` (`root`) ermittelt werden. Gefunden beim Versuch, Tests auf `create-nx-workspace@24` zu heben | **behoben**: Projektordner via `nx show project <name> --json` (`root`), angehoben werden `<root>/package.json` und `dist/<root>/package.json`. Betraf auch Nx-16-Workspaces mit Projekten im Root (`lib-b/`); der alte Test hatte die Datei künstlich unter `packages/lib-b` angelegt |
 | B9  | `nx show projects` liefert ab Nx 24 **JSON statt einer Zeile pro Projekt**, wenn Nx einen KI-Agenten erkennt (`CLAUDECODE`, `AI_AGENT` …). semver hielt dann das ganze Array für einen Projektnamen (Tags wie `["@inova/lib-b"]/1.0.0`)                                                                                                                                     | **behoben**: immer `--json` anfordern und parsen; Fehler bei unerwarteter Ausgabe                                                                                                                                                                                                      |
+| B10 | `last-version --channel <c> --workspace nx` ignorierte den Branch nur für die Hauptversion; für die Nx-Projekte wurde der Kanal weiter aus dem Branch bestimmt → „branch not recognized“ auf Feature-Branches (u. a. `npm run last-version` in diesem Repo)                                                                                                                 | **behoben** (`ignoreBranch` auch für Nx-Projekte); Test in der Nx-Suite                                                                                                                                                                                                                |
 
 ## Offene Punkte / Risiken
 
@@ -268,15 +270,16 @@ Ursprünglicher Plan (alle Punkte umgesetzt):
 
 ## Log
 
-| Datum      | Schritt                                            | Ergebnis        |
-| ---------- | -------------------------------------------------- | --------------- |
-| 2026-12-15 | Branch angelegt, AGENTS.md Dry-Run korrigiert      | `011e06d`       |
-| 2026-12-15 | Abhängigkeitsanalyse, Entscheidungen E1–E7         | dieses Dokument |
-| 2026-12-15 | Regressionstests, Fix B1, Timeout                  | 179 Tests grün  |
-| 2026-12-15 | Fix B4: echtes JSON bei `--output json`            | `6f747a3`       |
-| 2026-12-15 | Fix B3: git ohne Shell (`[skip ci]` unter Windows) | 184 Tests grün  |
-| 2026-12-15 | Phase 1: Node 24 & Aufräumen                       | 184 Tests grün  |
-| 2026-12-15 | Phase 2: Nx 24, ESLint 10 Flat Config              | 184 Tests grün  |
-| 2026-12-15 | Nx Cloud abgeschaltet                              | `4e202d3`       |
-| 2026-12-15 | Phase 3: Jest → Vitest                             | 184 Tests grün  |
-| 2026-12-15 | Fix B8/B9, Nx-Tests gegen Nx 16 + Nx 24            | 194 Tests grün  |
+| Datum      | Schritt                                            | Ergebnis                                                                                                                        |
+| ---------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
+| 2026-12-15 | Branch angelegt, AGENTS.md Dry-Run korrigiert      | `011e06d`                                                                                                                       |
+| 2026-12-15 | Abhängigkeitsanalyse, Entscheidungen E1–E7         | dieses Dokument                                                                                                                 |
+| 2026-12-15 | Regressionstests, Fix B1, Timeout                  | 179 Tests grün                                                                                                                  |
+| 2026-12-15 | Fix B4: echtes JSON bei `--output json`            | `6f747a3`                                                                                                                       |
+| 2026-12-15 | Fix B3: git ohne Shell (`[skip ci]` unter Windows) | 184 Tests grün                                                                                                                  |
+| 2026-12-15 | Phase 1: Node 24 & Aufräumen                       | 184 Tests grün                                                                                                                  |
+| 2026-12-15 | Phase 2: Nx 24, ESLint 10 Flat Config              | 184 Tests grün                                                                                                                  |
+| 2026-12-15 | Nx Cloud abgeschaltet                              | `4e202d3`                                                                                                                       |
+| 2026-12-15 | Phase 3: Jest → Vitest                             | 184 Tests grün                                                                                                                  |
+| 2026-12-15 | Fix B8/B9, Nx-Tests gegen Nx 16 + Nx 24            | 194 Tests grün                                                                                                                  |
+| 2026-12-15 | Phase 4: tsx, Fix B10                              | 176 Tests grün; Nx-Specs blockiert (npm-Registry: `@babel/core@7.29.20` verlangt nicht existierendes `@babel/helpers@^7.29.20`) |
