@@ -196,6 +196,30 @@ export function describeNxWorkspace(ws: NxWorkspace) {
       ]);
     });
 
+    it('lastVersion with an explicit channel works on any branch', async () => {
+      const config = await getConfig();
+      const cwd = workspacePath;
+      await execa('git', ['checkout', '-b', 'feature/x'], { cwd });
+
+      try {
+        const ctx = await inDir(cwd, async () =>
+          lastVersion(
+            { config, channel: 'beta', currentBranch: await getCurrentBranch() },
+            { workspace: 'nx', channel: 'beta' },
+          ),
+        );
+
+        expect(ctx.versions.sort((a, b) => sortByProject(a, b))).toEqual<VersionResult[]>([
+          { tag: '1.0.0-beta.1', version: '1.0.0-beta.1' },
+          { tag: `${libA}/1.0.0-beta.1`, version: '1.0.0-beta.1', project: libA },
+          { tag: `${libB}/1.0.0-beta.1`, version: '1.0.0-beta.1', project: libB },
+          { tag: `${libC}/1.0.0-beta.1`, version: '1.0.0-beta.1', project: libC },
+        ]);
+      } finally {
+        await execa('git', ['checkout', 'main'], { cwd });
+      }
+    });
+
     // must be the last test: it adds a remote, commits and pushes in the shared workspace
     it('release bumps the package.json of the nx projects, commits and tags', async () => {
       const config = await getConfig();
