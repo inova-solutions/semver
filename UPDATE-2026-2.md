@@ -85,12 +85,16 @@ Reihenfolge gemäss E7. Nach jeder Phase müssen Build, Lint und Tests grün sei
 
 Gekoppelt, weil `@nx/eslint` 24 ESLint ≥9 voraussetzt.
 
-- [ ] `npm exec nx migrate 24.1.1`, `npm install`, `npm exec nx migrate --run-migrations`
-- [ ] `@nx/devkit` in `packages/semver` nachziehen
-- [ ] Flat Config: `@nx/eslint:convert-to-flat-config`; `.eslintrc.json` (Root + Paket) und `.eslintignore` → `eslint.config.mjs`
-- [ ] `eslint` 10, `typescript-eslint` 8.76.x, `@eslint/js`; Regeln abgleichen
-- [ ] Prüfen, ob `npx nx show projects` (in `lib/next-version/nx-helpers.ts`) unverändert funktioniert
-- [ ] `migrations.json` danach entfernen
+- [x] `nx migrate 24.1.1` (direkt 22 → 24), `npm install`, Migrationen über den neuen Nx-24-Ablauf (`nx migrate --run-id=…`, Runbook mit Validierung pro Schritt; Nx committet jeden Schritt selbst als `chore: [nx migration] …`). Ergebnis: 38 angewendet, 3 übersprungen, 0 offen
+- [x] `typescript` bleibt auf **5.9.3** (E5): `nx migrate` wollte 6.0.3, der ganze Nx-24-Stack akzeptiert aber `^5.8`. Die TS-6-Migration (`ignoreDeprecations: "6.0"`, `types: ["*"]`) wurde verworfen, da TS 5.9 sie mit TS5103 ablehnt → bei einem späteren TS-6-Update nachholen
+- [x] `@nx/devkit` in `packages/semver` auf `^24.1.1` (nur Typ-Import in `lib/test/nx-utils.ts`)
+- [x] Flat Config: `.eslintrc.json` (Root + Paket) und `.eslintignore` → `eslint.config.mjs`; die explizit gesetzten Regeln (`no-floating-promises`, `enforce-module-boundaries`) bleiben aktiv
+- [x] `eslint` 10.9.1, `typescript-eslint` 8.76.0 (gepinnt), `@eslint/js` 10.0.1
+- [x] Neue Recommended-Regel `no-useless-assignment` fand eine echte Stelle (`lastSemverTag`, `let tags = []`) → Code korrigiert, Regel aktiv
+- [x] Entfernte Executors `@nx/eslint:lint` und `@nx/jest:jest` → inferierte Targets über `@nx/eslint/plugin` und `@nx/jest/plugin` in `nx.json`; Lint läuft vom Workspace-Root und prüft zusätzlich `packages/semver/eslint.config.mjs`
+- [x] `npx nx show projects` (in `lib/next-version/nx-helpers.ts`) läuft in den Tests gegen erzeugte Nx-16-Workspaces → unverändert grün
+- [x] `migrations.json` und `tools/ai-migrations/` entfernt
+- [ ] Offen (nicht Teil der Migration): `nx.json` enthält veraltete Einträge (`tasksRunnerOptions` mit `nx-cloud`-Runner und **read-write `accessToken` im Klartext**, `npmScope`, `cli.defaultCollection`); Nx 24 akzeptiert sie noch. `affected.legacy: true` wurde von der Migration gesetzt (bisheriges Verhalten)
 
 ### Phase 3 – Jest → Vitest
 
@@ -269,3 +273,4 @@ Ursprünglicher Plan (alle Punkte umgesetzt):
 | 2026-12-15 | Fix B4: echtes JSON bei `--output json`            | `6f747a3`       |
 | 2026-12-15 | Fix B3: git ohne Shell (`[skip ci]` unter Windows) | 184 Tests grün  |
 | 2026-12-15 | Phase 1: Node 24 & Aufräumen                       | 184 Tests grün  |
+| 2026-12-15 | Phase 2: Nx 24, ESLint 10 Flat Config              | 184 Tests grün  |

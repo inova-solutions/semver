@@ -32,13 +32,6 @@ const eslintConfig = [
       },
     },
   },
-  {
-    files: ['**/*.ts', '**/*.tsx', '**/*.js', '**/*.jsx'],
-    rules: {
-      // Newly enabled by the ESLint v9+ recommended set; was not enforced before the upgrade.
-      'no-useless-assignment': 'off',
-    },
-  },
   ...nx.configs['flat/javascript'],
   {
     ignores: ['**/node_modules'],

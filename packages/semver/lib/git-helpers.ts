@@ -51,7 +51,7 @@ export async function getCurrentBranch(): Promise<string> {
  * @returns The last semver tag.
  */
 export async function lastSemverTag(options: SemverTagOptions) {
-  let tags: string[] = [];
+  let tags: string[];
 
   if (options.ignoreBranch) {
     return (await getAllTags(options))[0];
