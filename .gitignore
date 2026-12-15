@@ -42,3 +42,5 @@ Thumbs.db
 .nx/polygraph
 .nx/cache
 .nx/workspace-data
+
+.nx/migrate-runs
