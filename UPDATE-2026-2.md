@@ -98,14 +98,14 @@ Gekoppelt, weil `@nx/eslint` 24 ESLint ≥9 voraussetzt.
 
 ### Phase 3 – Jest → Vitest
 
-- [ ] `@nx/vitest` + `vitest` 5 + `@vitest/coverage-v8` installieren, `test`-Target in `project.json` umstellen
-- [ ] `vitest.config.ts` anlegen (Environment `node`, grosszügige Timeouts für Integrationstests mit echten Git-Repos/Nx-Workspaces, Coverage-Konfiguration)
-- [ ] Specs migrieren: `jest.mock` → `vi.mock`, `jest.spyOn` → `vi.spyOn`, Vitest-Globals oder explizite Imports
-- [ ] Spies auf Modul-Exports prüfen (`config.spec.ts` → `gitHelpers.getCurrentBranch`, `bump.cmd.spec.ts` → `lib.*`); falls nötig über `vi.mock` mit Factory lösen
-- [ ] `tsconfig.spec.json` auf Vitest-Typen umstellen
-- [ ] `jest.config.ts` (Root + Paket), `jest.preset.js`, `jest`, `ts-jest`, `@types/jest`, `@nx/jest` entfernen
-- [ ] `lib/test/nx-utils.ts` nutzt `create-nx-workspace@16` – auf aktuelle Nx-Version anheben
-- [ ] Testanzahl und Abdeckung mit Baseline aus Phase 0 vergleichen (darf nicht sinken)
+- [x] `@nx/vitest` 24.1.1 + `vitest` 5.1.2 + `@vitest/coverage-v8` 5.1.2; `test`-Target per Plugin `@nx/vitest` inferiert (`testMode: run`, sonst startet es lokal im Watch-Modus)
+- [x] `vitest.config.mts`: Environment `node`, Pool `forks` (Tests nutzen `process.chdir`), `testTimeout`/`hookTimeout` 60 s, Coverage v8 nach `coverage/packages/semver`
+- [x] Specs migriert (Skript): `jest.*` → `vi.*`, explizite Imports aus `vitest`, `jest.setTimeout` → `vi.setConfig`; `beforeEach(() => spy)` in Block-Bodies umgeschrieben (Vitest würde den Rückgabewert als Teardown aufrufen)
+- [x] Spies auf Modul-Exports funktionieren unter Vitest unverändert (Code ist noch CJS) → in Phase 5 (ESM) erneut prüfen
+- [x] `tsconfig.spec.json`/`tsconfig.json`: Typen `node` (explizite Imports statt Globals), Spec-`module` `esnext` (für `import.meta` in der Vitest-Config)
+- [x] `jest.config.ts` (Root + Paket), `jest.preset.js`, `jest`, `ts-jest`, `@types/jest`, `@nx/jest` entfernt; VS-Code-Empfehlung `vscode-jest-runner` → `vitest.explorer`
+- [ ] **Zurückgestellt:** `lib/test/nx-utils.ts` nutzt `create-nx-workspace@16`. Nx 24 erzeugt npm-Workspaces mit Projektnamen = Paketnamen (`@org/lib-a`), `--nx-cloud=false` heisst jetzt `--nxCloud=skip`. Hängt an B8 (siehe Bugs) → nach Entscheid
+- [x] Testanzahl und Abdeckung: **184 Tests grün** (kein Test inhaltlich geändert). Abdeckung gesamt 77,8 % Statements, weil Vitest per `coverage.include` auch die nur im Subprozess laufenden CLI-Dateien zählt. Vergleichbar (nur `lib/`): Statements 88,9 % (Jest 89,3), Branches 84,0 (78,8), Functions 94,6 (94,4), Lines 89,7 (90,0)
 
 ### Phase 4 – ts-node → tsx
 
@@ -117,6 +117,7 @@ Gekoppelt, weil `@nx/eslint` 24 ESLint ≥9 voraussetzt.
 
 - [ ] `"type": "module"` in `packages/semver/package.json`
 - [ ] `tsconfig.lib.json` / `tsconfig.spec.json`: `module` + `moduleResolution` → `nodenext` (ersetzt veraltetes `node`/node10)
+- [ ] **TypeScript 6** (Entscheid 2026-12-15, statt in Phase 2): zusammen mit `nodenext`; `baseUrl` entfernen, geänderte Defaults bewusst setzen (`strict`, `types`, `rootDir`, `noUncheckedSideEffectImports`), kein `ignoreDeprecations`
 - [ ] Relative Imports mit `.js`-Endung versehen
 - [ ] `import { version } from '../package.json'` → Import-Attribut `with { type: 'json' }` oder `createRequire`
 - [ ] `preset-resolver.ts`: `require(presetName)` → `await import(presetName)` (Aufrufkette ist bereits async)
@@ -246,15 +247,16 @@ Ursprünglicher Plan (alle Punkte umgesetzt):
 
 ### Gefundene Bugs und Auffälligkeiten
 
-| #   | Befund                                                                                                                                       | Status                                                                                                                                             |
-| --- | -------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| B1  | `semver next-version` stürzt in PR-Builds ab (`TypeError: Cannot read properties of null (reading 'versions')`, Exit 1)                      | **behoben** in `next-version.cmd.ts`, E2E-Test                                                                                                     |
-| B2  | `feat!:` wird vom Angular-Preset nicht erkannt → nur Patch; `chore!:`/`build!:` werden dadurch nicht ignoriert, sondern als Patch gezählt    | Verhalten in Tests festgehalten; nach Preset-Update prüfen                                                                                         |
-| B3  | Unter Windows fehlt `[skip ci]` im Release-Commit: `git commit -m "…"` via `execSync` läuft über `cmd.exe` und schneidet am Zeilenumbruch ab | **behoben**: alle schreibenden git-Aufrufe (`tag`, `commit`, `push`) per `execFileSync` ohne Shell; Tests prüfen `[skip ci]` auf allen Plattformen |
-| B4  | `--output json` gibt kein JSON aus, sondern `util.inspect`-Format (`console.log(ctx)`)                                                       | **behoben** (Major): `JSON.stringify`, Logs im JSON-Modus und Fehler auf stderr; E2E-Tests parsen stdout                                           |
-| B5  | Ohne Befehl beendet commander mit Exit 1 und Hilfe auf stderr; der `console.clear()`/`outputHelp()`-Zweig in `cli/semver.ts` ist toter Code  | offen, kosmetisch                                                                                                                                  |
-| B6  | `--projectType lib`: `nx show projects --pattern=*-lib` filtert mit Nx 16 nicht, im Code wird nur nach `app` nachgefiltert                   | Verhalten festgehalten; nach Nx-Migration prüfen                                                                                                   |
-| B7  | `getOrigin()` in `git-helpers.ts` gibt nichts zurück und wird nirgends verwendet                                                             | offen; entfernen                                                                                                                                   |
+| #   | Befund                                                                                                                                                                                                                                                                                                                                                                      | Status                                                                                                                                             |
+| --- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| B1  | `semver next-version` stürzt in PR-Builds ab (`TypeError: Cannot read properties of null (reading 'versions')`, Exit 1)                                                                                                                                                                                                                                                     | **behoben** in `next-version.cmd.ts`, E2E-Test                                                                                                     |
+| B2  | `feat!:` wird vom Angular-Preset nicht erkannt → nur Patch; `chore!:`/`build!:` werden dadurch nicht ignoriert, sondern als Patch gezählt                                                                                                                                                                                                                                   | Verhalten in Tests festgehalten; nach Preset-Update prüfen                                                                                         |
+| B3  | Unter Windows fehlt `[skip ci]` im Release-Commit: `git commit -m "…"` via `execSync` läuft über `cmd.exe` und schneidet am Zeilenumbruch ab                                                                                                                                                                                                                                | **behoben**: alle schreibenden git-Aufrufe (`tag`, `commit`, `push`) per `execFileSync` ohne Shell; Tests prüfen `[skip ci]` auf allen Plattformen |
+| B4  | `--output json` gibt kein JSON aus, sondern `util.inspect`-Format (`console.log(ctx)`)                                                                                                                                                                                                                                                                                      | **behoben** (Major): `JSON.stringify`, Logs im JSON-Modus und Fehler auf stderr; E2E-Tests parsen stdout                                           |
+| B5  | Ohne Befehl beendet commander mit Exit 1 und Hilfe auf stderr; der `console.clear()`/`outputHelp()`-Zweig in `cli/semver.ts` ist toter Code                                                                                                                                                                                                                                 | offen, kosmetisch                                                                                                                                  |
+| B6  | `--projectType lib`: `nx show projects --pattern=*-lib` filtert mit Nx 16 nicht, im Code wird nur nach `app` nachgefiltert                                                                                                                                                                                                                                                  | Verhalten festgehalten; nach Nx-Migration prüfen                                                                                                   |
+| B7  | `getOrigin()` in `git-helpers.ts` gibt nichts zurück und wird nirgends verwendet                                                                                                                                                                                                                                                                                            | offen; entfernen                                                                                                                                   |
+| B8  | Nx-Workspaces ab Nx 20 (TS-Solution/npm-Workspaces) benennen Projekte nach dem Paketnamen (`@org/lib-a`). `bump` sucht dann `packages/@org/lib-a/package.json` → Version wird **stillschweigend nicht** angehoben (nur Tag). Pfad sollte über `nx show project <name> --json` (`root`) ermittelt werden. Gefunden beim Versuch, Tests auf `create-nx-workspace@24` zu heben | offen; Entscheid nötig                                                                                                                             |
 
 ## Offene Punkte / Risiken
 
@@ -274,3 +276,5 @@ Ursprünglicher Plan (alle Punkte umgesetzt):
 | 2026-12-15 | Fix B3: git ohne Shell (`[skip ci]` unter Windows) | 184 Tests grün  |
 | 2026-12-15 | Phase 1: Node 24 & Aufräumen                       | 184 Tests grün  |
 | 2026-12-15 | Phase 2: Nx 24, ESLint 10 Flat Config              | 184 Tests grün  |
+| 2026-12-15 | Nx Cloud abgeschaltet                              | `4e202d3`       |
+| 2026-12-15 | Phase 3: Jest → Vitest                             | 184 Tests grün  |
