@@ -15,6 +15,9 @@
     "version"
   ],
   "license": "MIT",
+  "engines": {
+    "node": ">=24"
+  },
   "bin": {
     "semver": "cli/semver.js"
   },
@@ -24,14 +27,13 @@
     "conventional-changelog-angular": "^7.0.0",
     "conventional-commits-parser": "^5.0.0",
     "env-ci": "^7.3.0",
-    "figlet": "^1.11.0",
-    "semver": "^7.7.4"
+    "figlet": "^1.13.0",
+    "semver": "^7.8.6"
   },
   "devDependencies": {
     "@nx/devkit": "^22.5.4",
     "@types/env-ci": "^3.1.4",
-    "@types/figlet": "^1.7.0",
-    "@types/semver": "^7.7.1",
+    "@types/semver": "^7.8.0",
     "execa": "^5.1.1"
   }
 }

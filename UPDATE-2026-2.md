@@ -71,13 +71,15 @@ Reihenfolge gemäss E7. Nach jeder Phase müssen Build, Lint und Tests grün sei
 
 ### Phase 1 – Node 24 & Aufräumen
 
-- [ ] `engines.node: ">=24"` in `packages/semver/package.json` (und Root)
-- [ ] CI-Matrix in `ci.yml` und `ci-pr.yml` auf `[24.x]`
-- [ ] `.nvmrc` mit `24` anlegen (optional)
-- [ ] `@types/node` auf `^24`
-- [ ] `tsconfig.base.json`: `lib` von `["es2017", "dom"]` auf `["es2024"]` (kein DOM nötig), `target` prüfen
-- [ ] Unbenutzte Pakete entfernen: `@types/conventional-changelog-preset-loader`, `jest-environment-jsdom`, `jest-util`
-- [ ] Unkritische Minor/Patch-Updates: `semver`, `figlet`, `@types/semver`, `tslib`, `prettier`, `eslint-config-prettier`, `nx-cloud`
+- [x] `engines.node: ">=24"` in `packages/semver/package.json` (und Root)
+- [x] CI-Matrix in `ci.yml` und `ci-pr.yml` auf `[24.x]`
+- [x] `.nvmrc` mit `24` anlegen
+- [x] `@types/node` auf `^24` (war `^25.5.0`)
+- [x] `tsconfig.base.json`: `lib` von `["es2017", "dom"]` auf `["es2024"]` (kein DOM nötig); `target: esnext` bleibt
+- [x] Unbenutzte Pakete entfernen: `@types/conventional-changelog-preset-loader`, `jest-environment-jsdom`, `jest-util`, zusätzlich `@types/figlet` (Stub, figlet bringt eigene Typen mit)
+- [x] Unkritische Minor/Patch-Updates: `semver`, `figlet`, `@types/semver`, `tslib`, `prettier`, `eslint-config-prettier`, `nx-cloud`
+- [x] `npm audit fix` (ohne `--force`) in beiden Lockfiles: Runtime-Kette `env-ci` → `execa@5` → `cross-spawn` war **critical** (7.0.3 → 7.1.2); Runtime jetzt 0 Findings. Verbleibend nur Dev-Tooling (Root: 35 moderate, 3 high; Paket: 3 moderate, 1 high) → mit Phase 2/3
+- Hinweis: Prettier meldet 37 unformatierte Dateien – bereits mit 3.8.1 identisch, nicht Teil dieses Updates
 
 ### Phase 2 – Nx 22 → 24 + ESLint 8 → 10 (Flat Config)
 
@@ -266,3 +268,4 @@ Ursprünglicher Plan (alle Punkte umgesetzt):
 | 2026-12-15 | Regressionstests, Fix B1, Timeout                  | 179 Tests grün  |
 | 2026-12-15 | Fix B4: echtes JSON bei `--output json`            | `6f747a3`       |
 | 2026-12-15 | Fix B3: git ohne Shell (`[skip ci]` unter Windows) | 184 Tests grün  |
+| 2026-12-15 | Phase 1: Node 24 & Aufräumen                       | 184 Tests grün  |
