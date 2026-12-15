@@ -1,3 +1,4 @@
+import { describe, it, expect, vi } from 'vitest';
 import { readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import execa from 'execa';
@@ -11,7 +12,7 @@ import { ERRORS } from '../lib/constants';
  * They protect the CLI layer (commander, chalk, figlet, package.json import, exit codes) against regressions.
  */
 describe('semver CLI (e2e)', () => {
-  jest.setTimeout(120000);
+  vi.setConfig({ testTimeout: 120000, hookTimeout: 120000 });
 
   describe('general', () => {
     it('--help lists all commands and exits with 0', async () => {

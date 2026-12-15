@@ -1,17 +1,20 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { conventionalRecommendedBump } from './conventional-commits';
 import { gitRepo, gitCommits, gitTagVersion, gitCommitFile } from '../test/git-utils';
 import { getConfig, configFileAccess } from '../config';
 import { BaseContext } from '../models';
 
 describe('conventionalRecommendedBump', () => {
-  jest.setTimeout(60000);
+  vi.setConfig({ testTimeout: 60000, hookTimeout: 60000 });
 
   beforeEach(() => {
-    jest.spyOn(configFileAccess, 'fileExists').mockReturnValue(false);
+    vi.spyOn(configFileAccess, 'fileExists').mockReturnValue(false);
     // eslint-disable-next-line @typescript-eslint/no-empty-function
-    jest.spyOn(console, 'log').mockImplementation(() => {});
+    vi.spyOn(console, 'log').mockImplementation(() => {});
   });
-  afterEach(() => jest.restoreAllMocks());
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
 
   it.each([
     [['fix: a fix'], 'patch', 'There are 0 BREAKING CHANGES and 0 features'],

@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { configFileAccess, getConfig } from './config';
 import { getCurrentBranch } from './git-helpers';
 import { LastVersionOptions } from './models';
@@ -7,12 +8,12 @@ import { ERRORS } from './constants';
 
 describe('nextVersion', () => {
   beforeEach(() => {
-    jest.spyOn(console, 'log').mockImplementation(() => undefined);
-    jest.spyOn(configFileAccess, 'fileExists').mockReturnValue(false);
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+    vi.spyOn(configFileAccess, 'fileExists').mockReturnValue(false);
   });
   afterEach(() => {
-    jest.resetAllMocks();
-    jest.restoreAllMocks();
+    vi.resetAllMocks();
+    vi.restoreAllMocks();
   });
 
   it('works for main', async () => {

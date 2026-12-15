@@ -1,40 +1,41 @@
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { Command } from 'commander';
 import * as lib from '../../lib';
 import * as logger from '../../lib/logger';
 import { addBumpCmd } from './bump.cmd';
 
-jest.mock('../../lib', () => ({
-  release: jest.fn(),
-  getConfig: jest.fn(),
-  nextVersion: jest.fn(),
-  getCurrentBranch: jest.fn(),
-  isDetachedHead: jest.fn(),
-  getChannel: jest.fn(),
+vi.mock('../../lib', () => ({
+  release: vi.fn(),
+  getConfig: vi.fn(),
+  nextVersion: vi.fn(),
+  getCurrentBranch: vi.fn(),
+  isDetachedHead: vi.fn(),
+  getChannel: vi.fn(),
 }));
 
-jest.mock('../../lib/logger', () => ({
-  debug: jest.fn(),
-  json: jest.fn(),
-  setJsonOutput: jest.fn(),
-  warn: jest.fn(),
+vi.mock('../../lib/logger', () => ({
+  debug: vi.fn(),
+  json: vi.fn(),
+  setJsonOutput: vi.fn(),
+  warn: vi.fn(),
 }));
 
 describe('bump command', () => {
   afterEach(() => {
-    jest.resetAllMocks();
-    jest.restoreAllMocks();
+    vi.resetAllMocks();
+    vi.restoreAllMocks();
   });
 
   it('warns when dry-run mode is enabled', async () => {
-    jest.spyOn(lib, 'getConfig').mockResolvedValue({} as never);
-    jest.spyOn(lib, 'getChannel').mockResolvedValue('beta');
-    jest.spyOn(lib, 'getCurrentBranch').mockResolvedValue('main');
-    jest.spyOn(lib, 'isDetachedHead').mockResolvedValue(false);
-    jest.spyOn(lib, 'nextVersion').mockImplementation(async (ctx: lib.BaseContext) => ({
+    vi.spyOn(lib, 'getConfig').mockResolvedValue({} as never);
+    vi.spyOn(lib, 'getChannel').mockResolvedValue('beta');
+    vi.spyOn(lib, 'getCurrentBranch').mockResolvedValue('main');
+    vi.spyOn(lib, 'isDetachedHead').mockResolvedValue(false);
+    vi.spyOn(lib, 'nextVersion').mockImplementation(async (ctx: lib.BaseContext) => ({
       ...ctx,
       versions: [{ tag: '1.0.0-beta.2', version: '1.0.0-beta.2' }],
     }));
-    jest.spyOn(lib, 'release').mockImplementation(async (ctx: lib.BaseContext) => ctx);
+    vi.spyOn(lib, 'release').mockImplementation(async (ctx: lib.BaseContext) => ctx);
 
     const program = new Command();
     addBumpCmd(program);

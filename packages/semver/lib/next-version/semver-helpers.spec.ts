@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { increment } from './semver-helpers';
 describe('semver-helpers, increment beta channel', () => {
   it('first beta build, no existing stable build', () => {

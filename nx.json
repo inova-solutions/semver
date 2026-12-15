@@ -11,7 +11,7 @@
       "cache": true
     },
     "test": {
-      "inputs": ["default", "^default", "{workspaceRoot}/jest.preset.js"]
+      "inputs": ["default", "^default"]
     },
     "lint": {
       "inputs": ["default", "{workspaceRoot}/eslint.config.*"]
@@ -26,9 +26,10 @@
       }
     },
     {
-      "plugin": "@nx/jest/plugin",
+      "plugin": "@nx/vitest",
       "options": {
-        "targetName": "test"
+        "testTargetName": "test",
+        "testMode": "run"
       }
     }
   ]

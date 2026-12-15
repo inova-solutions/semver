@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { gitRepo, gitCommits, gitTagVersion, gitCommitFile, push, gitCheckout, getLastCommit } from './test/git-utils';
 import { release } from './release';
 import { configFileAccess, Config, getConfig } from './config';
@@ -11,17 +12,19 @@ import { BaseContext, BumpOptions } from './models';
 
 // These tests use temporary git repos and should not inherit the outer CI PR state.
 beforeEach(() => {
-  jest.spyOn(gitHelpers, 'isPr').mockReturnValue(false);
-  jest.spyOn(configFileAccess, 'fileExists').mockReturnValue(false);
+  vi.spyOn(gitHelpers, 'isPr').mockReturnValue(false);
+  vi.spyOn(configFileAccess, 'fileExists').mockReturnValue(false);
 });
 
 describe('release', () => {
-  jest.setTimeout(90000);
-  // eslint-disable-next-line @typescript-eslint/no-empty-function
-  beforeEach(() => jest.spyOn(console, 'log').mockImplementation(() => {}));
+  vi.setConfig({ testTimeout: 90000, hookTimeout: 90000 });
+  beforeEach(() => {
+    // eslint-disable-next-line @typescript-eslint/no-empty-function
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+  });
   afterEach(() => {
-    jest.resetAllMocks();
-    jest.restoreAllMocks();
+    vi.resetAllMocks();
+    vi.restoreAllMocks();
   });
 
   it('no commits, no new tags', async () => {
@@ -87,7 +90,7 @@ describe('release', () => {
     await gitTagVersion('1.0.0-beta.1', undefined, { cwd });
     await gitCommits(['feat: a new feature'], { cwd });
 
-    const warnSpy = jest.spyOn(logger, 'warn');
+    const warnSpy = vi.spyOn(logger, 'warn');
 
     // act
     await testRelease(cwd, config, {});
@@ -103,7 +106,7 @@ describe('release', () => {
   it('push on detached head works', async () => {
     // arrange
     const config = await getConfig();
-    jest.spyOn(gitHelpers, 'getCurrentBranch').mockImplementation(() => new Promise((resolve) => resolve('main')));
+    vi.spyOn(gitHelpers, 'getCurrentBranch').mockImplementation(() => new Promise((resolve) => resolve('main')));
 
     const { cwd } = await gitRepo(true);
     await gitCommits(['feat: a feat for version 1'], { cwd });

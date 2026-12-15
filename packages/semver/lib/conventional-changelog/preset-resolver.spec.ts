@@ -1,3 +1,4 @@
+import { describe, it, expect } from 'vitest';
 import { writeFileSync } from 'fs';
 import { join } from 'path';
 import { loadPreset, presetResolver } from './preset-resolver';

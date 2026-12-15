@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { gitRepo, gitCommits, gitTagVersion, gitCheckout, gitCommitFile, push } from '../test/git-utils';
 import { getChannel, nextVersion } from './next-version';
 import { configFileAccess, Config, getConfig } from '../config';
@@ -9,16 +10,18 @@ import { getCurrentBranch } from '../git-helpers';
 
 // These tests use temporary git repos and should not inherit the outer CI PR state.
 beforeEach(() => {
-  jest.spyOn(gitHelpers, 'isPr').mockReturnValue(false);
-  jest.spyOn(configFileAccess, 'fileExists').mockReturnValue(false);
+  vi.spyOn(gitHelpers, 'isPr').mockReturnValue(false);
+  vi.spyOn(configFileAccess, 'fileExists').mockReturnValue(false);
 });
 
 describe('nextVersion in main, no release branch exists', () => {
-  // eslint-disable-next-line @typescript-eslint/no-empty-function
-  beforeEach(() => jest.spyOn(console, 'log').mockImplementation(() => {}));
+  beforeEach(() => {
+    // eslint-disable-next-line @typescript-eslint/no-empty-function
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+  });
   afterEach(() => {
-    jest.resetAllMocks();
-    jest.restoreAllMocks();
+    vi.resetAllMocks();
+    vi.restoreAllMocks();
   });
 
   it('no commits since last release', async () => {
@@ -127,11 +130,13 @@ describe('nextVersion in main, no release branch exists', () => {
 });
 
 describe('nextVersion in main, the first release branch is in rc mode', () => {
-  // eslint-disable-next-line @typescript-eslint/no-empty-function
-  beforeEach(() => jest.spyOn(console, 'log').mockImplementation(() => {}));
+  beforeEach(() => {
+    // eslint-disable-next-line @typescript-eslint/no-empty-function
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+  });
   afterEach(() => {
-    jest.resetAllMocks();
-    jest.restoreAllMocks();
+    vi.resetAllMocks();
+    vi.restoreAllMocks();
   });
 
   it('patch should be 1.0.1-beta.1, after rc build 1.0.0-rc.1', async () => {
@@ -269,12 +274,14 @@ describe('nextVersion in main, the first release branch is in rc mode', () => {
 });
 
 describe('nextVersion in main, the first release branch is in stable mode', () => {
-  jest.setTimeout(90000);
-  // eslint-disable-next-line @typescript-eslint/no-empty-function
-  beforeEach(() => jest.spyOn(console, 'log').mockImplementation(() => {}));
+  vi.setConfig({ testTimeout: 90000, hookTimeout: 90000 });
+  beforeEach(() => {
+    // eslint-disable-next-line @typescript-eslint/no-empty-function
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+  });
   afterEach(() => {
-    jest.resetAllMocks();
-    jest.restoreAllMocks();
+    vi.resetAllMocks();
+    vi.restoreAllMocks();
   });
 
   it('patch should be 1.0.1-beta.1, after stable build 1.0.0', async () => {
@@ -403,12 +410,14 @@ describe('nextVersion in main, the first release branch is in stable mode', () =
 });
 
 describe('nextVersion in release, rc mode is enabled', () => {
-  jest.setTimeout(90000);
-  // eslint-disable-next-line @typescript-eslint/no-empty-function
-  beforeEach(() => jest.spyOn(console, 'log').mockImplementation(() => {}));
+  vi.setConfig({ testTimeout: 90000, hookTimeout: 90000 });
+  beforeEach(() => {
+    // eslint-disable-next-line @typescript-eslint/no-empty-function
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+  });
   afterEach(() => {
-    jest.resetAllMocks();
-    jest.restoreAllMocks();
+    vi.resetAllMocks();
+    vi.restoreAllMocks();
   });
 
   it('first version should be 1.0.0-rc.1', async () => {
@@ -523,11 +532,13 @@ describe('nextVersion in release, rc mode is enabled', () => {
 });
 
 describe('nextVersion in release, stable mode is enabled', () => {
-  // eslint-disable-next-line @typescript-eslint/no-empty-function
-  beforeEach(() => jest.spyOn(console, 'log').mockImplementation(() => {}));
+  beforeEach(() => {
+    // eslint-disable-next-line @typescript-eslint/no-empty-function
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+  });
   afterEach(() => {
-    jest.resetAllMocks();
-    jest.restoreAllMocks();
+    vi.resetAllMocks();
+    vi.restoreAllMocks();
   });
 
   it('first version should be 1.0.0', async () => {
@@ -662,11 +673,13 @@ describe('nextVersion in release, stable mode is enabled', () => {
 });
 
 describe('nextVersion in main, with tagPrefix', () => {
-  // eslint-disable-next-line @typescript-eslint/no-empty-function
-  beforeEach(() => jest.spyOn(console, 'log').mockImplementation(() => {}));
+  beforeEach(() => {
+    // eslint-disable-next-line @typescript-eslint/no-empty-function
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+  });
   afterEach(() => {
-    jest.resetAllMocks();
-    jest.restoreAllMocks();
+    vi.resetAllMocks();
+    vi.restoreAllMocks();
   });
 
   it('second feature, should tag with v1.0.0-beta.2', async () => {
@@ -727,11 +740,13 @@ describe('nextVersion in main, with tagPrefix', () => {
 });
 
 describe('nextVersion in main, with tagPrefix and path', () => {
-  // eslint-disable-next-line @typescript-eslint/no-empty-function
-  beforeEach(() => jest.spyOn(console, 'log').mockImplementation(() => {}));
+  beforeEach(() => {
+    // eslint-disable-next-line @typescript-eslint/no-empty-function
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+  });
   afterEach(() => {
-    jest.resetAllMocks();
-    jest.restoreAllMocks();
+    vi.resetAllMocks();
+    vi.restoreAllMocks();
   });
 
   it('first version for a specific path', async () => {
@@ -771,11 +786,13 @@ describe('nextVersion in main, with tagPrefix and path', () => {
 });
 
 describe('nextVersion unknown branch', () => {
-  // eslint-disable-next-line @typescript-eslint/no-empty-function
-  beforeEach(() => jest.spyOn(console, 'log').mockImplementation(() => {}));
+  beforeEach(() => {
+    // eslint-disable-next-line @typescript-eslint/no-empty-function
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+  });
   afterEach(() => {
-    jest.resetAllMocks();
-    jest.restoreAllMocks();
+    vi.resetAllMocks();
+    vi.restoreAllMocks();
   });
 
   it('should throw error', async () => {
@@ -800,8 +817,8 @@ describe('nextVersion unknown branch', () => {
     await gitCommits(['feat: a new feature'], { cwd });
     await push({ cwd });
 
-    jest.spyOn(gitHelpers, 'isPr').mockReturnValue(true);
-    const warnSpy = jest.spyOn(logger, 'warn');
+    vi.spyOn(gitHelpers, 'isPr').mockReturnValue(true);
+    const warnSpy = vi.spyOn(logger, 'warn');
 
     // act
     const version = await testNextVersion(cwd, config, {});
@@ -817,12 +834,14 @@ describe('nextVersion unknown branch', () => {
 // Reproduces the state of this repository before the 2.0.0 release:
 // main is at 1.1.0-beta.19, the release branch releases/1.1.0 produced the first stable release 1.0.0.
 describe('nextVersion in main, after first stable release 1.0.0 from a 1.1.0 release branch', () => {
-  jest.setTimeout(90000);
-  // eslint-disable-next-line @typescript-eslint/no-empty-function
-  beforeEach(() => jest.spyOn(console, 'log').mockImplementation(() => {}));
+  vi.setConfig({ testTimeout: 90000, hookTimeout: 90000 });
+  beforeEach(() => {
+    // eslint-disable-next-line @typescript-eslint/no-empty-function
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+  });
   afterEach(() => {
-    jest.resetAllMocks();
-    jest.restoreAllMocks();
+    vi.resetAllMocks();
+    vi.restoreAllMocks();
   });
 
   async function repoAfterFirstStableRelease() {

@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
 import { gitTagVersion, gitCommitFile } from '../test/git-utils';
 import { getChannel, nextVersion } from './next-version';
 import { configFileAccess, Config, getConfig } from '../config';
@@ -18,20 +19,22 @@ let workspacePath;
 
 // These tests use a temporary Nx workspace and should not inherit the outer CI PR state.
 beforeEach(() => {
-  jest.spyOn(gitHelpers, 'isPr').mockReturnValue(false);
-  jest.spyOn(configFileAccess, 'fileExists').mockReturnValue(false);
+  vi.spyOn(gitHelpers, 'isPr').mockReturnValue(false);
+  vi.spyOn(configFileAccess, 'fileExists').mockReturnValue(false);
 });
 
 describe('nextVersion in main, for nx workspace', () => {
-  jest.setTimeout(240000);
+  vi.setConfig({ testTimeout: 240000, hookTimeout: 240000 });
 
   beforeAll(() => initWorkspace());
 
-  // eslint-disable-next-line @typescript-eslint/no-empty-function
-  beforeEach(() => jest.spyOn(console, 'log').mockImplementation(() => {}));
+  beforeEach(() => {
+    // eslint-disable-next-line @typescript-eslint/no-empty-function
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+  });
   afterEach(() => {
-    jest.resetAllMocks();
-    jest.restoreAllMocks();
+    vi.resetAllMocks();
+    vi.restoreAllMocks();
   });
 
   it('first version for all packages', async () => {

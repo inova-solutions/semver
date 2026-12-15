@@ -1,3 +1,4 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import execa from 'execa';
 import {
   getCurrentBranch,
@@ -13,11 +14,13 @@ import { gitCheckout, gitCommits, gitRepo, gitTagVersion, push } from './test/gi
 import { withEnv } from './test/env-utils';
 
 describe('getCurrentBranch', () => {
-  // eslint-disable-next-line @typescript-eslint/no-empty-function
-  beforeEach(() => jest.spyOn(console, 'log').mockImplementation(() => {}));
+  beforeEach(() => {
+    // eslint-disable-next-line @typescript-eslint/no-empty-function
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+  });
   afterEach(() => {
-    jest.resetAllMocks();
-    jest.restoreAllMocks();
+    vi.resetAllMocks();
+    vi.restoreAllMocks();
   });
 
   it('works for main', async () => {
@@ -44,10 +47,14 @@ describe('getCurrentBranch', () => {
 });
 
 describe('getCurrentBranch with detached HEAD', () => {
-  jest.setTimeout(60000);
-  // eslint-disable-next-line @typescript-eslint/no-empty-function
-  beforeEach(() => jest.spyOn(console, 'log').mockImplementation(() => {}));
-  afterEach(() => jest.restoreAllMocks());
+  vi.setConfig({ testTimeout: 60000, hookTimeout: 60000 });
+  beforeEach(() => {
+    // eslint-disable-next-line @typescript-eslint/no-empty-function
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+  });
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
 
   it('uses the remote branch of HEAD', async () => {
     const { cwd } = await gitRepo(true, 'releases/1.0');
@@ -138,11 +145,13 @@ describe('git version', () => {
 });
 
 describe('lastSemverTag', () => {
-  // eslint-disable-next-line @typescript-eslint/no-empty-function
-  beforeEach(() => jest.spyOn(console, 'log').mockImplementation(() => {}));
+  beforeEach(() => {
+    // eslint-disable-next-line @typescript-eslint/no-empty-function
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+  });
   afterEach(() => {
-    jest.resetAllMocks();
-    jest.restoreAllMocks();
+    vi.resetAllMocks();
+    vi.restoreAllMocks();
   });
 
   it('works for beta', async () => {
@@ -188,11 +197,13 @@ describe('lastSemverTag', () => {
 });
 
 describe('isBranchUpToDate', () => {
-  // eslint-disable-next-line @typescript-eslint/no-empty-function
-  beforeEach(() => jest.spyOn(console, 'log').mockImplementation(() => {}));
+  beforeEach(() => {
+    // eslint-disable-next-line @typescript-eslint/no-empty-function
+    vi.spyOn(console, 'log').mockImplementation(() => {});
+  });
   afterEach(() => {
-    jest.resetAllMocks();
-    jest.restoreAllMocks();
+    vi.resetAllMocks();
+    vi.restoreAllMocks();
   });
 
   it('true', async () => {
