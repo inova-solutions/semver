@@ -10,7 +10,7 @@
       "outputs": ["{options.outputPath}"],
       "options": {
         "outputPath": "dist/packages/semver",
-        "main": "packages/semver/cli/semver.ts",
+        "main": "packages/semver/lib/index.ts",
         "tsConfig": "packages/semver/tsconfig.lib.json",
         "assets": ["packages/semver/*.md"]
       }

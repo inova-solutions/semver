@@ -51,6 +51,20 @@ Commit types to ignore.
 
 Default: `ci`, `repo`, `docs`, `test`, `chore`, `refactor`, `build`.
 
+## Library usage
+
+The functions of the CLI can also be used from scripts. The package is ESM-only and requires Node >= 24; CommonJS code can load it with `require` (Node's `require(esm)`).
+
+```ts
+import { getChannel, getConfig, getCurrentBranch, lastSemverTag } from '@inova/semver';
+
+const config = await getConfig();
+const channel = await getChannel(config);
+const lastTag = await lastSemverTag({ channel });
+```
+
+`@inova/semver/lib` points to the same entry point and is kept for compatibility with 1.x. It is deprecated: import from `@inova/semver` instead. Other paths into the package (e.g. `@inova/semver/lib/git-helpers`) are not exported.
+
 ## Commands
 
 To show the commands list you can run `npx semver --help` or just `semver --help` if you installed @inova/semver globally.

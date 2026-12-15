@@ -126,7 +126,9 @@ Gekoppelt, weil `@nx/eslint` 24 ESLint ≥9 voraussetzt.
 - [x] `preset-resolver.ts`: `require(presetName)` → `await import(…)`; absolute Pfade als `file://`-URL (Windows); `default` wird bis zu zweimal ausgepackt (CJS `module.exports` landet unter `default`). CJS-, ESM-, Callback- und `{ default }`-Presets weiterhin getestet
 - [x] `cli-utils.ts`: `import.meta.dirname` / `import.meta.resolve('tsx')` statt `__dirname` / `require.resolve`
 - [x] Build-Output geprüft: `dist/packages/semver/cli/semver.js` mit Shebang, ESM-Syntax, Import-Attribut erhalten, `bin`-Mapping intakt, README kopiert, keine `tslib`-Importe
-- [x] `exports`-Feld: `.` → `lib/index.js` (+ Typen) und `./package.json`; das CLI bleibt über `bin` erreichbar. **Deep Imports** (`@inova/semver/lib/…`) sind damit nicht mehr möglich
+- [x] `exports`-Feld: `.` → `lib/index.js` (+ Typen), `./lib` → derselbe Einstieg (Kompatibilität mit 1.x, als veraltet dokumentiert) und `./package.json`; das CLI bleibt über `bin` erreichbar. Andere Pfade ins Paket (`@inova/semver/lib/git-helpers` …) sind nicht mehr möglich
+- [x] `main`/`types` zeigen auf `lib/index` statt auf das CLI (Build-Option `main` in `project.json`). Vorher lud `require('@inova/semver')` das CLI, und Clients mit `moduleResolution: node` bekamen dessen Typen
+- [x] Client-Check Frontend_00 (`tools/build-helper` importiert `@inova/semver/lib`, läuft mit tsx, `moduleResolution: node`; CLI mit `-f -w nx -t app`): nachgestellt mit TS 5.9.3 / tsx 4.23.15 → `@inova/semver/lib` und `@inova/semver` laufen und typprüfen (`node`, `nodenext`, `bundler`); **keine Code-Änderung nötig**, nur Update auf `^2.0.0`. Ohne Alias wäre der Build-Helper zur Laufzeit gescheitert (`ERR_PACKAGE_PATH_NOT_EXPORTED`), trotz grüner Typprüfung
 - [x] Smoke-Test: `npm pack` im Dist-Ordner, in leeres Projekt installiert: `npx semver --help`, `next-version -o json` mit `feat:`-Commit (lädt Angular-Preset → `1.0.0-beta.2`), Library per `import` und per `require` (`require(esm)`) geladen
 - [x] Entscheid E2E-Tests: laufen weiter **aus den Quellen über tsx** (schnell, ohne Build-Abhängigkeit im Test-Target); der gebaute `dist`-Output ist über den Smoke-Test abgedeckt
 - [x] **196 Tests grün**, Lint und Typecheck grün; `npm run next-version`/`last-version` verhalten sich wie vor der Umstellung
@@ -169,12 +171,12 @@ Gekoppelt, weil `@nx/eslint` 24 ESLint ≥9 voraussetzt.
 
 ### Breaking Changes für Clients (Changelog)
 
-| Änderung                                                                                                                                    | Betroffen                                                                                       | Nicht betroffen                                                                     |
-| ------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Paket ist ESM-only, Node >= 24; `exports`-Feld erlaubt nur noch den Haupteinstieg (keine Deep Imports wie `@inova/semver/lib/…`)            | Nutzer mit älterem Node; CJS-Nutzer der Library-API ohne `require(esm)`                         | CLI-Nutzer auf Node 24                                                              |
-| `--output json` (`next-version`, `last-version`, `bump`) gibt echtes JSON (`JSON.stringify`, 2 Leerzeichen) statt `util.inspect`-Format aus | Clients, die die bisherige Ausgabe per Regex/`grep` (z. B. `version: '…'`) oder `eval` auslesen | `-f/--outputFile` (war schon JSON), Ausgabe ohne `-o json`, Exit-Codes, Library-API |
-| Im JSON-Modus gehen Debug-, Info- und Warnzeilen auf **stderr**; stdout enthält nur das JSON-Dokument                                       | Clients, die Warnungen bei `-o json` auf stdout erwarten                                        | –                                                                                   |
-| Fehlermeldungen des CLI (z. B. unbekannter Branch, Git-Version) gehen immer auf **stderr** (Exit-Code unverändert 1)                        | Clients, die Fehlertexte auf stdout auswerten                                                   | Auswertung über Exit-Code                                                           |
+| Änderung                                                                                                                                                                                                  | Betroffen                                                                                       | Nicht betroffen                                                                     |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
+| Paket ist ESM-only, Node >= 24; `exports`-Feld erlaubt nur noch `@inova/semver` und `@inova/semver/lib` (veraltet); Imports einzelner Dateien wie `@inova/semver/lib/git-helpers` sind nicht mehr möglich | Nutzer mit älterem Node; CJS-Nutzer der Library-API ohne `require(esm)`                         | CLI-Nutzer auf Node 24                                                              |
+| `--output json` (`next-version`, `last-version`, `bump`) gibt echtes JSON (`JSON.stringify`, 2 Leerzeichen) statt `util.inspect`-Format aus                                                               | Clients, die die bisherige Ausgabe per Regex/`grep` (z. B. `version: '…'`) oder `eval` auslesen | `-f/--outputFile` (war schon JSON), Ausgabe ohne `-o json`, Exit-Codes, Library-API |
+| Im JSON-Modus gehen Debug-, Info- und Warnzeilen auf **stderr**; stdout enthält nur das JSON-Dokument                                                                                                     | Clients, die Warnungen bei `-o json` auf stdout erwarten                                        | –                                                                                   |
+| Fehlermeldungen des CLI (z. B. unbekannter Branch, Git-Version) gehen immer auf **stderr** (Exit-Code unverändert 1)                                                                                      | Clients, die Fehlertexte auf stdout auswerten                                                   | Auswertung über Exit-Code                                                           |
 
 ## Baseline (2026-12-15)
 
@@ -275,18 +277,19 @@ Ursprünglicher Plan (alle Punkte umgesetzt):
 
 ## Log
 
-| Datum      | Schritt                                                                                                             | Ergebnis                                           |
-| ---------- | ------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
-| 2026-12-15 | Branch angelegt, AGENTS.md Dry-Run korrigiert                                                                       | `011e06d`                                          |
-| 2026-12-15 | Abhängigkeitsanalyse, Entscheidungen E1–E7                                                                          | dieses Dokument                                    |
-| 2026-12-15 | Regressionstests, Fix B1, Timeout                                                                                   | 179 Tests grün                                     |
-| 2026-12-15 | Fix B4: echtes JSON bei `--output json`                                                                             | `6f747a3`                                          |
-| 2026-12-15 | Fix B3: git ohne Shell (`[skip ci]` unter Windows)                                                                  | 184 Tests grün                                     |
-| 2026-12-15 | Phase 1: Node 24 & Aufräumen                                                                                        | 184 Tests grün                                     |
-| 2026-12-15 | Phase 2: Nx 24, ESLint 10 Flat Config                                                                               | 184 Tests grün                                     |
-| 2026-12-15 | Nx Cloud abgeschaltet                                                                                               | `4e202d3`                                          |
-| 2026-12-15 | Phase 3: Jest → Vitest                                                                                              | 184 Tests grün                                     |
-| 2026-12-15 | Fix B8/B9, Nx-Tests gegen Nx 16 + Nx 24                                                                             | 194 Tests grün                                     |
-| 2026-12-15 | Phase 4: tsx, Fix B10                                                                                               | 196 Tests grün                                     |
-| 2026-12-15 | Test-Workspaces aus npm-Registry-Snapshot (`NPM_REGISTRY_SNAPSHOT`, npm `before`), dokumentiert in README/AGENTS.md | Nx-Specs grün trotz kaputtem `@babel/core@7.29.20` |
-| 2026-12-15 | Phase 5: ESM, TypeScript 6, `exports`, `npm pack`-Smoke-Test                                                        | 196 Tests grün                                     |
+| Datum      | Schritt                                                                                                             | Ergebnis                                              |
+| ---------- | ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| 2026-12-15 | Branch angelegt, AGENTS.md Dry-Run korrigiert                                                                       | `011e06d`                                             |
+| 2026-12-15 | Abhängigkeitsanalyse, Entscheidungen E1–E7                                                                          | dieses Dokument                                       |
+| 2026-12-15 | Regressionstests, Fix B1, Timeout                                                                                   | 179 Tests grün                                        |
+| 2026-12-15 | Fix B4: echtes JSON bei `--output json`                                                                             | `6f747a3`                                             |
+| 2026-12-15 | Fix B3: git ohne Shell (`[skip ci]` unter Windows)                                                                  | 184 Tests grün                                        |
+| 2026-12-15 | Phase 1: Node 24 & Aufräumen                                                                                        | 184 Tests grün                                        |
+| 2026-12-15 | Phase 2: Nx 24, ESLint 10 Flat Config                                                                               | 184 Tests grün                                        |
+| 2026-12-15 | Nx Cloud abgeschaltet                                                                                               | `4e202d3`                                             |
+| 2026-12-15 | Phase 3: Jest → Vitest                                                                                              | 184 Tests grün                                        |
+| 2026-12-15 | Fix B8/B9, Nx-Tests gegen Nx 16 + Nx 24                                                                             | 194 Tests grün                                        |
+| 2026-12-15 | Phase 4: tsx, Fix B10                                                                                               | 196 Tests grün                                        |
+| 2026-12-15 | Test-Workspaces aus npm-Registry-Snapshot (`NPM_REGISTRY_SNAPSHOT`, npm `before`), dokumentiert in README/AGENTS.md | Nx-Specs grün trotz kaputtem `@babel/core@7.29.20`    |
+| 2026-12-15 | Phase 5: ESM, TypeScript 6, `exports`, `npm pack`-Smoke-Test                                                        | 196 Tests grün                                        |
+| 2026-12-15 | `exports`-Alias `./lib`, `main`/`types` → `lib/index`; Client-Check Frontend_00                                     | Build-Helper und CLI des Clients laufen ohne Änderung |
