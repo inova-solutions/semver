@@ -26,5 +26,14 @@
     "lint": {
       "inputs": ["default", "{workspaceRoot}/eslint.config.*"]
     }
-  }
+  },
+  "plugins": [
+    {
+      "plugin": "@nx/eslint/plugin",
+      "options": {
+        "cwd": "workspaceRoot",
+        "targetName": "lint"
+      }
+    }
+  ]
 }
