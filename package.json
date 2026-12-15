@@ -4,11 +4,11 @@
   "license": "MIT",
   "scripts": {
     "format": "prettier --write .",
-    "start": "nodemon --watch 'packages/semver/**/*.ts' --exec npx ts-node --project ./packages/semver/tsconfig.lib.json packages/semver/cli/semver.ts last-version --debug --workspace nx",
+    "start": "tsx watch --tsconfig ./packages/semver/tsconfig.lib.json packages/semver/cli/semver.ts last-version --debug --workspace nx",
     "local-build": "nx build semver && @powershell copy .npmrc dist/packages/semver/.npmrc",
-    "last-version": "npx ts-node --project ./packages/semver/tsconfig.lib.json packages/semver/cli/semver.ts last-version --debug --workspace nx --output json -c rc",
-    "next-version": "npx ts-node --project ./packages/semver/tsconfig.lib.json packages/semver/cli/semver.ts next-version --debug --workspace nx --output json",
-    "bump": "npx ts-node --project ./packages/semver/tsconfig.lib.json packages/semver/cli/semver.ts bump --debug --workspace nx",
+    "last-version": "tsx --tsconfig ./packages/semver/tsconfig.lib.json packages/semver/cli/semver.ts last-version --debug --workspace nx --output json -c rc",
+    "next-version": "tsx --tsconfig ./packages/semver/tsconfig.lib.json packages/semver/cli/semver.ts next-version --debug --workspace nx --output json",
+    "bump": "tsx --tsconfig ./packages/semver/tsconfig.lib.json packages/semver/cli/semver.ts bump --debug --workspace nx",
     "update": "nx migrate latest"
   },
   "private": true,
@@ -31,10 +31,9 @@
     "@vitest/coverage-v8": "5.1.2",
     "eslint": "10.9.1",
     "eslint-config-prettier": "10.2.0",
-    "nodemon": "^3.1.14",
     "nx": "24.1.1",
     "prettier": "3.10.3",
-    "ts-node": "10.9.2",
+    "tsx": "4.23.16",
     "typescript": "5.9.3",
     "typescript-eslint": "8.76.0",
     "vitest": "5.1.2"
