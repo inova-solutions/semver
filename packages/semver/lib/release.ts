@@ -1,7 +1,7 @@
 import { valid as validSemver } from 'semver';
 import { existsSync, readFile, writeFile, rm } from 'fs';
 import { debug, info, json, warn } from './logger';
-import { nxAffectedProjects } from './next-version/nx-helpers';
+import { nxAffectedProjects, nxProjectRoot } from './next-version/nx-helpers';
 import { addGitTag, commit, isBranchUpToDate, push } from './git-helpers';
 import { BaseContext, BumpOptions, ProjectType, VersionResult } from './models';
 
@@ -108,39 +108,36 @@ async function bumpNxProjects(
   await Promise.all(
     nextVersions.map(async (tag) => {
       if (allProjects.includes(tag.project)) {
-        const packageJsonPaths = [getNxProjectPackageJson(tag.project), getNxProjectDistPackageJson(tag.project)];
+        const packageJsonPaths = await getNxProjectPackageJsons(tag.project);
 
         await Promise.all(
-          packageJsonPaths
-            .filter((p) => !!p)
-            .map(async (packageJsonPath) => {
-              const packageJson = await readPackageJson(packageJsonPath);
-              packageJson.version = tag.version;
-              if (dryRun) {
-                info(!isOutputJson, `dry-run: would update ${packageJsonPath}`);
-              } else {
-                await updatePackageJson(packageJson, packageJsonPath);
-              }
-            }),
+          packageJsonPaths.map(async (packageJsonPath) => {
+            const packageJson = await readPackageJson(packageJsonPath);
+            packageJson.version = tag.version;
+            if (dryRun) {
+              info(!isOutputJson, `dry-run: would update ${packageJsonPath}`);
+            } else {
+              await updatePackageJson(packageJson, packageJsonPath);
+            }
+          }),
         );
       }
     }),
   );
 }
 
-function getNxProjectPackageJson(project: string) {
-  let path = `packages/${project}/package.json`;
-  if (existsSync(path)) return path;
-  path = `libs/${project}/package.json`;
-  if (existsSync(path)) return path;
-  return undefined;
-}
-function getNxProjectDistPackageJson(project: string) {
-  let path = `dist/packages/${project}/package.json`;
-  if (existsSync(path)) return path;
-  path = `dist/libs/${project}/package.json`;
-  if (existsSync(path)) return path;
-  return undefined;
+/**
+ * Gets the existing package.json files of an nx project: the one in the project root and the one in the build output
+ * `dist/<project root>`.
+ * @param project Name of the project.
+ * @returns Paths relative to the workspace root.
+ */
+async function getNxProjectPackageJsons(project: string): Promise<string[]> {
+  const root = await nxProjectRoot(project);
+  // a project in the workspace root shares the main package.json, which is bumped separately
+  if (!root || root === '.') return [];
+
+  return [`${root}/package.json`, `dist/${root}/package.json`].filter((path) => existsSync(path));
 }
 
 async function readPackageJson(path: string) {

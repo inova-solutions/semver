@@ -1,0 +1,291 @@
+import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
+import { gitTagVersion, gitCommitFile } from './git-utils';
+import { getChannel, nextVersion } from '../next-version/next-version';
+import { configFileAccess, Config, getConfig } from '../config';
+import { createWorkspace, generateLibrary, NxVersion } from './nx-utils';
+import { NextVersionOptions, VersionResult } from '../models';
+import { existsSync, readFile as _readFile } from 'fs';
+import { join } from 'path';
+import { getCurrentBranch } from '../git-helpers';
+import * as gitHelpers from '../git-helpers';
+import { lastVersion } from '../last-version';
+import { release } from '../release';
+import { nxAffectedProjects, nxProjectRoot } from '../next-version/nx-helpers';
+import { initGit, push } from './git-utils';
+import { mkdirSync, readFileSync, writeFileSync } from 'fs';
+import execa from 'execa';
+
+export interface NxWorkspace {
+  nxVersion: NxVersion;
+  /** Name of the nx project for a library. */
+  project: (lib: string) => string;
+  /** Root folder of the nx project for a library, relative to the workspace. */
+  root: (lib: string) => string;
+  /** Expected result of the `projectType: 'lib'` filter (see B6 in the update document). */
+  libFilterResult: string[];
+}
+
+/**
+ * Defines the integration tests for an nx workspace of the given Nx version.
+ * They create a real workspace with three libraries, so they are slow.
+ * @param ws The workspace variant.
+ */
+export function describeNxWorkspace(ws: NxWorkspace) {
+  // These tests use a temporary Nx workspace and should not inherit the outer CI PR state.
+  beforeEach(() => {
+    vi.spyOn(gitHelpers, 'isPr').mockReturnValue(false);
+    vi.spyOn(configFileAccess, 'fileExists').mockReturnValue(false);
+  });
+
+  describe(`nextVersion in main, for nx ${ws.nxVersion} workspace`, () => {
+    vi.setConfig({ testTimeout: 240000, hookTimeout: 240000 });
+
+    const libA = ws.project('lib-a');
+    const libB = ws.project('lib-b');
+    const libC = ws.project('lib-c');
+    let workspacePath: string;
+
+    beforeAll(async () => {
+      // no Nx daemon: it would keep running in the temporary workspace after the tests
+      process.env.NX_DAEMON = 'false';
+      workspacePath = await createWorkspace('inova', ws.nxVersion);
+      await generateLibrary('lib-a', workspacePath, ws.nxVersion);
+      await generateLibrary('lib-b', workspacePath, ws.nxVersion);
+      await generateLibrary('lib-c', workspacePath, ws.nxVersion);
+    });
+
+    beforeEach(() => {
+      // eslint-disable-next-line @typescript-eslint/no-empty-function
+      vi.spyOn(console, 'log').mockImplementation(() => {});
+    });
+    afterEach(() => {
+      vi.resetAllMocks();
+      vi.restoreAllMocks();
+    });
+
+    it('first version for all packages', async () => {
+      // arrange
+      const config = await getConfig();
+      const cwd = workspacePath;
+      // act
+      const versions = await testNextVersion(cwd, config, {
+        workspace: 'nx',
+      });
+
+      // assert
+      expect(versions.sort((a, b) => sortByProject(a, b))).toEqual<VersionResult[]>([
+        { version: '1.0.0-beta.1', tag: '1.0.0-beta.1' },
+        { version: '1.0.0-beta.1', tag: `${libA}/1.0.0-beta.1`, project: libA },
+        { version: '1.0.0-beta.1', tag: `${libB}/1.0.0-beta.1`, project: libB },
+        { version: '1.0.0-beta.1', tag: `${libC}/1.0.0-beta.1`, project: libC },
+      ]);
+    });
+
+    it('write output file works', async () => {
+      // arrange
+      const config = await getConfig();
+      const cwd = workspacePath;
+      // act
+      const versions = await testNextVersion(cwd, config, {
+        workspace: 'nx',
+        outputFile: 'out.json',
+      });
+
+      // assert
+      const fileContent = await readFile<VersionResult[]>(join(cwd, 'out.json'));
+      expect(versions).toEqual(fileContent);
+    });
+
+    it('a new feat for lib-b', async () => {
+      // arrange
+      const config = await getConfig();
+      const cwd = workspacePath;
+
+      await gitTagVersion('1.0.0-beta.1', undefined, { cwd });
+      await gitTagVersion(`${libA}/1.0.0-beta.1`, undefined, { cwd });
+      await gitTagVersion(`${libB}/1.0.0-beta.1`, undefined, { cwd });
+      await gitTagVersion(`${libC}/1.0.0-beta.1`, undefined, { cwd });
+
+      await gitCommitFile(`${ws.root('lib-b')}/src/feat-1.ts`, 'fix(lib-b): a new feat in the b lib', { cwd });
+
+      // act
+      const versions = await testNextVersion(cwd, config, {
+        workspace: 'nx',
+      });
+
+      // assert
+      const sortedResult = versions.sort((a, b) => sortByProject(a, b));
+      expect(sortedResult[0]).toEqual<VersionResult>({ tag: '1.0.0-beta.2', version: '1.0.0-beta.2' });
+      expect(sortedResult[1]).toEqual<VersionResult>({
+        tag: `${libB}/1.0.0-beta.2`,
+        version: '1.0.0-beta.2',
+        project: libB,
+      });
+    });
+
+    it('a new feat for lib-c with tagPrefix', async () => {
+      // arrange
+      const config = await getConfig();
+      const cwd = workspacePath;
+
+      await gitTagVersion('v1.0.0-beta.1', undefined, { cwd });
+      await gitTagVersion(`${libA}/v1.0.0-beta.1`, undefined, { cwd });
+      await gitTagVersion(`${libB}/v1.0.0-beta.1`, undefined, { cwd });
+      await gitTagVersion(`${libC}/v1.0.0-beta.1`, undefined, { cwd });
+
+      await gitCommitFile(`${ws.root('lib-c')}/src/feat-1c.ts`, 'fix(lib-c): a new feat in the c lib', { cwd });
+
+      // act
+      const versions = await testNextVersion(cwd, config, {
+        workspace: 'nx',
+        tagPrefix: 'v',
+      });
+
+      // assert
+      const sortedResult = versions.sort((a, b) => sortByProject(a, b));
+      expect(sortedResult[0]).toEqual<VersionResult>({ tag: 'v1.0.0-beta.2', version: '1.0.0-beta.2' });
+      expect(sortedResult[1]).toEqual<VersionResult>({
+        tag: `${libC}/v1.0.0-beta.2`,
+        version: '1.0.0-beta.2',
+        project: libC,
+      });
+    });
+
+    it('nxAffectedProjects lists all projects and filters by type', async () => {
+      const cwd = workspacePath;
+
+      const all = await inDir(cwd, () => nxAffectedProjects());
+      const libs = await inDir(cwd, () => nxAffectedProjects(undefined, 'lib'));
+      const apps = await inDir(cwd, () => nxAffectedProjects(undefined, 'app'));
+
+      expect(all).toEqual(expect.arrayContaining([libA, libB, libC]));
+      // The type filter relies on the naming convention "<name>-lib" / "<name>-app".
+      // Re-check this behavior after each Nx update.
+      expect(libs.sort()).toEqual(ws.libFilterResult);
+      expect(apps).toEqual([]);
+    });
+
+    it('nxAffectedProjects with base only lists affected projects', async () => {
+      const cwd = workspacePath;
+
+      const affected = await inDir(cwd, () => nxAffectedProjects(`${libA}/1.0.0-beta.1`));
+
+      expect(affected).toEqual(expect.arrayContaining([libB, libC]));
+      expect(affected).not.toContain(libA);
+    });
+
+    it('nxProjectRoot returns the folder of the project', async () => {
+      const root = await inDir(workspacePath, () => nxProjectRoot(libB));
+
+      expect(root).toBe(ws.root('lib-b'));
+    });
+
+    it('lastVersion returns the versions of all packages', async () => {
+      const config = await getConfig();
+      const cwd = workspacePath;
+
+      const ctx = await inDir(cwd, async () =>
+        lastVersion({ config, channel: 'beta', currentBranch: await getCurrentBranch() }, { workspace: 'nx' }),
+      );
+
+      expect(ctx.versions.sort((a, b) => sortByProject(a, b))).toEqual<VersionResult[]>([
+        { tag: '1.0.0-beta.1', version: '1.0.0-beta.1' },
+        { tag: `${libA}/1.0.0-beta.1`, version: '1.0.0-beta.1', project: libA },
+        { tag: `${libB}/1.0.0-beta.1`, version: '1.0.0-beta.1', project: libB },
+        { tag: `${libC}/1.0.0-beta.1`, version: '1.0.0-beta.1', project: libC },
+      ]);
+    });
+
+    // must be the last test: it adds a remote, commits and pushes in the shared workspace
+    it('release bumps the package.json of the nx projects, commits and tags', async () => {
+      const config = await getConfig();
+      const cwd = workspacePath;
+      const { repositoryUrl } = await initGit(true, 'main');
+      await execa('git', ['remote', 'add', 'origin', repositoryUrl], { cwd });
+      await execa('git', ['push', '-u', 'origin', 'main'], { cwd });
+
+      // the generated package.json of the project and a build output in dist/<project root>
+      const projectPackageJson = join(cwd, ws.root('lib-b'), 'package.json');
+      const distPackageJson = join(cwd, 'dist', ws.root('lib-b'), 'package.json');
+      expect(existsSync(projectPackageJson)).toBe(true);
+      writeVersion(projectPackageJson, '1.0.0-beta.1');
+      writeVersion(distPackageJson, '1.0.0-beta.1');
+      await gitCommitFile(`${ws.root('lib-b')}/src/feat-2.ts`, 'feat(lib-b): another feat in the b lib', { cwd });
+      await push({ cwd });
+
+      const ctx = await inDir(cwd, async () => {
+        const context = await nextVersion(
+          { config, channel: await getChannel(config), currentBranch: await getCurrentBranch() },
+          { workspace: 'nx', tagPrefix: 'v' },
+        );
+        return release(context, { workspace: 'nx', tagPrefix: 'v', output: 'json' });
+      });
+
+      expect(ctx.versions.find((v) => v.project === libB)).toEqual({
+        project: libB,
+        tag: `${libB}/v1.0.0-beta.2`,
+        version: '1.0.0-beta.2',
+      });
+      expect(readVersion(projectPackageJson)).toBe('1.0.0-beta.2');
+      expect(readVersion(distPackageJson)).toBe('1.0.0-beta.2');
+      const lastCommit = (await execa('git', ['log', '-1', '--pretty=%B'], { cwd })).stdout.trim();
+      expect(lastCommit).toBe(`chore(release): ${ctx.versions.find((v) => !v.project).tag}\n[skip ci]`);
+      const remoteTags = (await execa('git', ['ls-remote', '--tags', 'origin'], { cwd })).stdout;
+      expect(remoteTags).toContain(`refs/tags/${libB}/v1.0.0-beta.2`);
+    });
+  });
+}
+
+async function inDir<T>(cwd: string, fn: () => Promise<T>) {
+  const currentCwd = process.cwd();
+  try {
+    process.chdir(cwd);
+    return await fn();
+  } finally {
+    process.chdir(currentCwd);
+  }
+}
+
+/** Sets the version in a package.json, keeps the other fields (the name defines the project in Nx >= 20). */
+function writeVersion(path: string, version: string) {
+  const packageJson = existsSync(path) ? JSON.parse(readFileSync(path, 'utf-8')) : { name: 'lib-b' };
+  mkdirSync(join(path, '..'), { recursive: true });
+  writeFileSync(path, JSON.stringify({ ...packageJson, version }, undefined, 2));
+}
+
+function readVersion(path: string) {
+  return JSON.parse(readFileSync(path, 'utf-8')).version;
+}
+
+async function testNextVersion(cwd: string, config: Config, options: NextVersionOptions) {
+  const currentCwd = process.cwd();
+  try {
+    process.chdir(cwd);
+    const channel = await getChannel(config);
+    const currentBranch = await getCurrentBranch();
+    return (await nextVersion({ config, channel, currentBranch, versions: null }, options))?.versions ?? null;
+  } finally {
+    process.chdir(currentCwd);
+  }
+}
+
+async function readFile<T>(path: string) {
+  return new Promise<T>((resolve, reject) => {
+    _readFile(path, (error, data) => {
+      if (error) {
+        reject(error);
+        return;
+      }
+      resolve(JSON.parse(data.toString()));
+    });
+  });
+}
+
+function sortByProject(a: VersionResult, b: VersionResult) {
+  const projectA = (a.project ?? '').toUpperCase();
+  const projectB = (b.project ?? '').toUpperCase();
+
+  if (projectA < projectB) return -1;
+  if (projectA > projectB) return 1;
+  return 0;
+}

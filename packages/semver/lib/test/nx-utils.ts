@@ -6,13 +6,22 @@ import { tempDir } from './path-utils';
 import { exec } from 'child_process';
 
 /**
- * Create a new nx workspace with `npm` preset.
+ * Major versions of Nx for which test workspaces can be created.
+ * - 16: projects are named after their folder (`lib-a` in `lib-a`).
+ * - 24: npm workspaces, projects are named after their package (`@inova/lib-a` in `packages/lib-a`).
+ */
+export type NxVersion = 16 | 24;
+
+/**
+ * Create a new nx workspace with the `ts` preset.
  * @param name Name of the workspace.
+ * @param nxVersion Major version of Nx used for the workspace.
  * @returns Path to the created workspace.
  */
-export async function createWorkspace(name: string): Promise<string> {
+export async function createWorkspace(name: string, nxVersion: NxVersion): Promise<string> {
   let cwd = tempDir();
-  const createCmd = `npx --yes create-nx-workspace@16 --preset=ts --name=${name} --nx-cloud=false --interactive=false --skipGit=true`;
+  const nxCloud = nxVersion === 16 ? '--nx-cloud=false' : '--nxCloud=skip';
+  const createCmd = `npx --yes create-nx-workspace@${nxVersion} --preset=ts --name=${name} ${nxCloud} --interactive=false --skipGit=true`;
 
   await runCmd(createCmd, cwd);
   cwd = join(cwd, name);
@@ -42,9 +51,13 @@ export async function createWorkspace(name: string): Promise<string> {
  * Generates a new library in the nx workspace.
  * @param name Name of the library.
  * @param cwd Working dir. Path to the workspace.
+ * @param nxVersion Major version of Nx used for the workspace.
  */
-export async function generateLibrary(name: string, cwd: string) {
-  const createCmd = `npx nx g library ${name} --bundler=tsc --unitTestRunner=none`;
+export async function generateLibrary(name: string, cwd: string, nxVersion: NxVersion) {
+  const createCmd =
+    nxVersion === 16
+      ? `npx nx g library ${name} --bundler=tsc --unitTestRunner=none`
+      : `npx nx g @nx/js:lib packages/${name} --importPath=@inova/${name} --bundler=tsc --unitTestRunner=none --linter=none`;
   await runCmd(createCmd, cwd);
 
   // commit change
