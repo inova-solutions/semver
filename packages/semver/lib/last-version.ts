@@ -1,9 +1,9 @@
 import chalk from 'chalk';
-import { lastSemverTag } from './git-helpers';
-import { debug, info } from './logger';
-import { BaseContext, Channel, LastVersionOptions, OutputFormat, ProjectType, VersionResult } from './models';
-import { nxAffectedProjects } from './next-version/nx-helpers';
-import { writeFile } from './utils';
+import { lastSemverTag } from './git-helpers.js';
+import { debug, info } from './logger.js';
+import { BaseContext, Channel, LastVersionOptions, OutputFormat, ProjectType, VersionResult } from './models.js';
+import { nxAffectedProjects } from './next-version/nx-helpers.js';
+import { writeFile } from './utils.js';
 
 /**
  * Determine the last version in your repo or your packages in your repo, depending on your workspace type.

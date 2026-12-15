@@ -1,4 +1,4 @@
-import { describeNxWorkspace } from '../test/nx-workspace-suite';
+import { describeNxWorkspace } from '../test/nx-workspace-suite.js';
 
 describeNxWorkspace({
   nxVersion: 24,

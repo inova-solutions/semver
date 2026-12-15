@@ -1,5 +1,5 @@
 import { SemVer, valid as validSemver, inc as incSemver, eq as eqSemver } from 'semver';
-import { Channel, ReleaseType } from '../models';
+import { Channel, ReleaseType } from '../models.js';
 
 /**
  * Calculate the next version based on the current tag and last release.

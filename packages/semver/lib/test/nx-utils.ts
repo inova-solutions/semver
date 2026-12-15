@@ -1,8 +1,8 @@
 import { readFile, writeFile } from 'fs';
 import type { NxJsonConfiguration } from '@nx/devkit';
 import { join } from 'path';
-import { getCurrentBranch } from '../git-helpers';
-import { tempDir } from './path-utils';
+import { getCurrentBranch } from '../git-helpers.js';
+import { tempDir } from './path-utils.js';
 import { exec } from 'child_process';
 
 /**

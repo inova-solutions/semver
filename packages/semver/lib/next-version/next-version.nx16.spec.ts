@@ -1,4 +1,4 @@
-import { describeNxWorkspace } from '../test/nx-workspace-suite';
+import { describeNxWorkspace } from '../test/nx-workspace-suite.js';
 
 // NOTE: Nx 16 workspace layout (projects named after their folder, e.g. `lib-a` in `lib-a`).
 // Kept to stay compatible with older workspaces. Remove this file after a few more Nx releases (around the end of 2027)

@@ -1,13 +1,13 @@
 import chalk from 'chalk';
-import { Config, isBetaBranch, isReleaseBranch } from '../config';
-import { conventionalRecommendedBump } from '../conventional-changelog/conventional-commits';
-import { getAllTags, isPr, lastSemverTag } from '../git-helpers';
-import { increment } from './semver-helpers';
-import { debug, info, json, warn } from '../logger';
-import { nxAffectedProjects } from './nx-helpers';
-import { ERRORS } from '../constants';
-import { NextVersionOptions, VersionResult, Channel, BaseContext } from '../models';
-import { writeFile } from '../utils';
+import { Config, isBetaBranch, isReleaseBranch } from '../config.js';
+import { conventionalRecommendedBump } from '../conventional-changelog/conventional-commits.js';
+import { getAllTags, isPr, lastSemverTag } from '../git-helpers.js';
+import { increment } from './semver-helpers.js';
+import { debug, info, json, warn } from '../logger.js';
+import { nxAffectedProjects } from './nx-helpers.js';
+import { ERRORS } from '../constants.js';
+import { NextVersionOptions, VersionResult, Channel, BaseContext } from '../models.js';
+import { writeFile } from '../utils.js';
 
 /**
  * Determine the next version for your repo or your packages in your repo, depending on your workspace type.

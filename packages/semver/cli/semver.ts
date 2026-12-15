@@ -1,14 +1,14 @@
 #!/usr/bin/env node
 import { Command } from 'commander';
-import { textSync as figletText } from 'figlet';
+import figlet from 'figlet';
 import chalk from 'chalk';
 import { lt as ltSemver } from 'semver';
-import { addListCmd } from './commands/list.cmd';
-import { addNextVersionCmd } from './commands/next-version.cmd';
-import { CLI_NAME, getGitVersion, MIN_GIT_VERSION } from '../lib';
-import { version } from '../package.json';
-import { addBumpCmd } from './commands/bump.cmd';
-import { addLastVersionCmd } from './commands/last-version.cmd';
+import { addListCmd } from './commands/list.cmd.js';
+import { addNextVersionCmd } from './commands/next-version.cmd.js';
+import { CLI_NAME, getGitVersion, MIN_GIT_VERSION } from '../lib/index.js';
+import packageJson from '../package.json' with { type: 'json' };
+import { addBumpCmd } from './commands/bump.cmd.js';
+import { addLastVersionCmd } from './commands/last-version.cmd.js';
 
 void main();
 
@@ -44,12 +44,12 @@ function createProgram(gitVersion: string) {
   const program = new Command();
   program.enablePositionalOptions();
   program.passThroughOptions();
-  program.addHelpText('beforeAll', chalk.magenta(figletText(CLI_NAME, { horizontalLayout: 'fitted' })));
+  program.addHelpText('beforeAll', chalk.magenta(figlet.textSync(CLI_NAME, { horizontalLayout: 'fitted' })));
   program.addHelpText('before', chalk.magenta.bold('                                           inova:solutions'));
   program.addHelpText('before', chalk.whiteBright.bold('----------------------------------------------------------'));
   program.addHelpText('before', chalk.whiteBright.bold(`git:         v${gitVersion}`));
   program.addHelpText('before', chalk.whiteBright.bold(`node:        ${process.version}`));
-  program.addHelpText('before', chalk.whiteBright.bold(`${CLI_NAME}:  v${version}`));
+  program.addHelpText('before', chalk.whiteBright.bold(`${CLI_NAME}:  v${packageJson.version}`));
   program.addHelpText('before', chalk.whiteBright.bold('----------------------------------------------------------'));
 
   return program;

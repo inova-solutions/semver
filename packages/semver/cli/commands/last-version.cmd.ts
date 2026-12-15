@@ -8,8 +8,8 @@ import {
   isDetachedHead,
   BaseContext,
   LastVersionOptions,
-} from '../../lib';
-import { debug, info, json, setJsonOutput } from '../../lib/logger';
+} from '../../lib/index.js';
+import { debug, info, json, setJsonOutput } from '../../lib/logger.js';
 
 /**
  * Adds a subcommand to the program for emitting the last version.

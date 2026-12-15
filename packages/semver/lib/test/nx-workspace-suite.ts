@@ -1,17 +1,17 @@
 import { describe, it, expect, beforeAll, beforeEach, afterEach, vi } from 'vitest';
-import { gitTagVersion, gitCommitFile } from './git-utils';
-import { getChannel, nextVersion } from '../next-version/next-version';
-import { configFileAccess, Config, getConfig } from '../config';
-import { createWorkspace, generateLibrary, NxVersion } from './nx-utils';
-import { NextVersionOptions, VersionResult } from '../models';
+import { gitTagVersion, gitCommitFile } from './git-utils.js';
+import { getChannel, nextVersion } from '../next-version/next-version.js';
+import { configFileAccess, Config, getConfig } from '../config.js';
+import { createWorkspace, generateLibrary, NxVersion } from './nx-utils.js';
+import { NextVersionOptions, VersionResult } from '../models.js';
 import { existsSync, readFile as _readFile } from 'fs';
 import { join } from 'path';
-import { getCurrentBranch } from '../git-helpers';
-import * as gitHelpers from '../git-helpers';
-import { lastVersion } from '../last-version';
-import { release } from '../release';
-import { nxAffectedProjects, nxProjectRoot } from '../next-version/nx-helpers';
-import { initGit, push } from './git-utils';
+import { getCurrentBranch } from '../git-helpers.js';
+import * as gitHelpers from '../git-helpers.js';
+import { lastVersion } from '../last-version.js';
+import { release } from '../release.js';
+import { nxAffectedProjects, nxProjectRoot } from '../next-version/nx-helpers.js';
+import { initGit, push } from './git-utils.js';
 import { mkdirSync, readFileSync, writeFileSync } from 'fs';
 import execa from 'execa';
 

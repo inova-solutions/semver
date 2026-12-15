@@ -1,14 +1,22 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { gitRepo, gitCommits, gitTagVersion, gitCommitFile, push, gitCheckout, getLastCommit } from './test/git-utils';
-import { release } from './release';
-import { configFileAccess, Config, getConfig } from './config';
-import { getChannel, nextVersion } from './next-version/next-version';
-import { getBranchRelatedTags, getCurrentBranch } from './git-helpers';
-import * as logger from './logger';
-import * as gitHelpers from './git-helpers';
+import {
+  gitRepo,
+  gitCommits,
+  gitTagVersion,
+  gitCommitFile,
+  push,
+  gitCheckout,
+  getLastCommit,
+} from './test/git-utils.js';
+import { release } from './release.js';
+import { configFileAccess, Config, getConfig } from './config.js';
+import { getChannel, nextVersion } from './next-version/next-version.js';
+import { getBranchRelatedTags, getCurrentBranch } from './git-helpers.js';
+import * as logger from './logger.js';
+import * as gitHelpers from './git-helpers.js';
 import { existsSync, readFile, writeFileSync } from 'fs';
 import { join } from 'path';
-import { BaseContext, BumpOptions } from './models';
+import { BaseContext, BumpOptions } from './models.js';
 
 // These tests use temporary git repos and should not inherit the outer CI PR state.
 beforeEach(() => {

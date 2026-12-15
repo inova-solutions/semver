@@ -1,10 +1,10 @@
 import { exec, execFileSync, execSync, StdioOptions } from 'child_process';
 import { valid as validSemver, sort as sortSemver, SemVer } from 'semver';
-import { isBetaBranch, isReleaseBranch } from './config';
-import { ERRORS } from './constants';
+import { isBetaBranch, isReleaseBranch } from './config.js';
+import { ERRORS } from './constants.js';
 import envCi, { VstsEnv } from 'env-ci';
-import { Channel } from './models';
-import { warn } from './logger';
+import { Channel } from './models.js';
+import { warn } from './logger.js';
 
 const GIT_SEMVER_TAGS_REGEX = /tag:\s*(.+?)[,)]/gi;
 const GIT_LOG_TAGS_CMD = 'git log --decorate --no-color --date-order';

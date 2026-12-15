@@ -1,8 +1,9 @@
 import { isAbsolute } from 'path';
+import { pathToFileURL } from 'url';
 import { Commit } from 'conventional-commits-parser';
 
 export async function loadPreset(preset: string): Promise<PresetResolverResult> {
-  const createPreset = loadPresetFactory(preset);
+  const createPreset = await loadPresetFactory(preset);
   const config = createPreset.length > 0 ? await loadCallbackPreset(createPreset) : await createPreset();
 
   return presetResolver(config);
@@ -20,12 +21,14 @@ export async function presetResolver(presetPackage: unknown): Promise<PresetReso
   throw new Error('preset package must be a promise, function, or object');
 }
 
-function loadPresetFactory(preset: string): PresetFactory {
+async function loadPresetFactory(preset: string): Promise<PresetFactory> {
   let error: unknown;
 
   for (const presetName of resolvePresetNameVariants(preset)) {
     try {
-      const presetFactory = getModuleDefaultExport(require(presetName));
+      // import() loads ESM and CommonJS presets; absolute paths must be file URLs (Windows)
+      const specifier = isAbsolute(presetName) ? pathToFileURL(presetName).href : presetName;
+      const presetFactory = getModuleDefaultExport(await import(specifier));
 
       if (!isPresetFactory(presetFactory)) {
         throw new Error(
@@ -71,12 +74,17 @@ function resolvePresetNameVariants(preset: string): string[] {
   return resolvedPreset !== preset ? [resolvedPreset, preset] : [preset];
 }
 
+/**
+ * Unwraps `default` exports: import() puts `module.exports` of a CommonJS preset into `default`,
+ * and a preset can export its factory as `default` itself (ESM or `module.exports = { default }`).
+ */
 function getModuleDefaultExport(module: unknown): unknown {
-  if (module && typeof module === 'object' && 'default' in module) {
-    return (module as { default: unknown }).default;
+  let current = module;
+  for (let i = 0; i < 2 && current && typeof current === 'object' && 'default' in current; i++) {
+    current = (current as { default: unknown }).default;
   }
 
-  return module;
+  return current;
 }
 
 function isPresetFactory(presetFactory: unknown): presetFactory is PresetFactory {

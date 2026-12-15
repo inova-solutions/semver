@@ -1,10 +1,10 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { configFileAccess, getConfig } from './config';
-import { getCurrentBranch } from './git-helpers';
-import { LastVersionOptions } from './models';
-import { gitCheckout, gitCommits, gitRepo, gitTagVersion } from './test/git-utils';
-import { lastVersion } from './last-version';
-import { ERRORS } from './constants';
+import { configFileAccess, getConfig } from './config.js';
+import { getCurrentBranch } from './git-helpers.js';
+import { LastVersionOptions } from './models.js';
+import { gitCheckout, gitCommits, gitRepo, gitTagVersion } from './test/git-utils.js';
+import { lastVersion } from './last-version.js';
+import { ERRORS } from './constants.js';
 
 describe('nextVersion', () => {
   beforeEach(() => {

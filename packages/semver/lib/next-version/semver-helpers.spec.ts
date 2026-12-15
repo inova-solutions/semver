@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { increment } from './semver-helpers';
+import { increment } from './semver-helpers.js';
 describe('semver-helpers, increment beta channel', () => {
   it('first beta build, no existing stable build', () => {
     expect(increment(null, null, 'patch', 'beta')).toEqual('1.0.0-beta.1');

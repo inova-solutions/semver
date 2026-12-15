@@ -1,5 +1,5 @@
 import chalk from 'chalk';
-import { CLI_NAME } from './constants';
+import { CLI_NAME } from './constants.js';
 
 let jsonOutput = false;
 

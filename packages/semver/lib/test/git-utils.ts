@@ -2,7 +2,7 @@
 import execa from 'execa';
 import { dirname, join } from 'path';
 import { mkdirSync, writeFileSync } from 'fs';
-import { tempDir, fileUrl } from './path-utils';
+import { tempDir, fileUrl } from './path-utils.js';
 
 /**
  * Initialize a new git repository.

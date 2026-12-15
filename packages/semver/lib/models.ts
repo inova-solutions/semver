@@ -1,4 +1,4 @@
-import { Config } from './config';
+import { Config } from './config.js';
 
 /**
  * Type of version bump, `major`, `minor` or `patch`.

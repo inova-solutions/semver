@@ -101,7 +101,7 @@ Gekoppelt, weil `@nx/eslint` 24 ESLint ≥9 voraussetzt.
 - [x] `@nx/vitest` 24.1.1 + `vitest` 5.1.2 + `@vitest/coverage-v8` 5.1.2; `test`-Target per Plugin `@nx/vitest` inferiert (`testMode: run`, sonst startet es lokal im Watch-Modus)
 - [x] `vitest.config.mts`: Environment `node`, Pool `forks` (Tests nutzen `process.chdir`), `testTimeout`/`hookTimeout` 60 s, Coverage v8 nach `coverage/packages/semver`
 - [x] Specs migriert (Skript): `jest.*` → `vi.*`, explizite Imports aus `vitest`, `jest.setTimeout` → `vi.setConfig`; `beforeEach(() => spy)` in Block-Bodies umgeschrieben (Vitest würde den Rückgabewert als Teardown aufrufen)
-- [x] Spies auf Modul-Exports funktionieren unter Vitest unverändert (Code ist noch CJS) → in Phase 5 (ESM) erneut prüfen
+- [x] Spies auf Modul-Exports funktionieren unter Vitest unverändert (Code ist noch CJS) → in Phase 5 (ESM) erneut geprüft: funktionieren weiterhin
 - [x] `tsconfig.spec.json`/`tsconfig.json`: Typen `node` (explizite Imports statt Globals), Spec-`module` `esnext` (für `import.meta` in der Vitest-Config)
 - [x] `jest.config.ts` (Root + Paket), `jest.preset.js`, `jest`, `ts-jest`, `@types/jest`, `@nx/jest` entfernt; VS-Code-Empfehlung `vscode-jest-runner` → `vitest.explorer`
 - [x] Nx-Integrationstests laufen gegen **zwei Workspaces**: Nx 24 (`next-version.nx.spec.ts`, npm-Workspaces, Projekte `@inova/lib-a` in `packages/lib-a`) und Nx 16 (`next-version.nx16.spec.ts`, Projekte `lib-a` in `lib-a`). Gemeinsame Tests in `lib/test/nx-workspace-suite.ts`; zwei Dateien, damit sie parallel laufen (Suite ~5 min statt ~7). **Nx 16 ist zum Ausbau markiert** (ca. Ende 2027, dann in den Release Notes „kompatibel mit Nx >= 24“)
@@ -116,15 +116,20 @@ Gekoppelt, weil `@nx/eslint` 24 ESLint ≥9 voraussetzt.
 
 ### Phase 5 – ESM-Umstellung
 
-- [ ] `"type": "module"` in `packages/semver/package.json`
-- [ ] `tsconfig.lib.json` / `tsconfig.spec.json`: `module` + `moduleResolution` → `nodenext` (ersetzt veraltetes `node`/node10)
-- [ ] **TypeScript 6** (Entscheid 2026-12-15, statt in Phase 2): zusammen mit `nodenext`; `baseUrl` entfernen, geänderte Defaults bewusst setzen (`strict`, `types`, `rootDir`, `noUncheckedSideEffectImports`), kein `ignoreDeprecations`
-- [ ] Relative Imports mit `.js`-Endung versehen
-- [ ] `import { version } from '../package.json'` → Import-Attribut `with { type: 'json' }` oder `createRequire`
-- [ ] `preset-resolver.ts`: `require(presetName)` → `await import(presetName)` (Aufrufkette ist bereits async)
-- [ ] Build-Output prüfen: `dist/packages/semver/cli/semver.js` mit Shebang, `bin`-Mapping intakt, `*.md`-Assets kopiert
-- [ ] `exports`-Feld in `package.json` ergänzen (CLI + Library-Einstieg `lib/index.js`) – entscheiden
-- [ ] Smoke-Test: `npm pack` im Dist-Ordner, Inhalt prüfen, global installieren und `semver --help` ausführen
+- [x] `"type": "module"` in `packages/semver/package.json`
+- [x] `module` + `moduleResolution` → `nodenext` (in `tsconfig.base.json`; die Overrides `commonjs`/`esnext` in `tsconfig.lib.json`/`tsconfig.spec.json` entfernt), `target` `es2024`
+- [x] **TypeScript 6.0.3**: kein `ignoreDeprecations`; `baseUrl` und das ungenutzte `paths`-Mapping (zeigte auf nicht existierendes `src/index.ts`) entfernt; geänderte Defaults bewusst auf das bisherige Verhalten gesetzt (`strict: false`, `noUncheckedSideEffectImports: false`; `types` und `rootDir` waren schon explizit). `strict` einschalten wäre ein eigenes Thema. Alle Peers akzeptieren TS 6 (`npm ls` ohne invalid)
+- [x] Unbenutztes `tools/tsconfig.tools.json` (Rest aus dem Nx-Template, `target es5`) entfernt
+- [x] Relative Imports mit `.js`-Endung versehen (Skript, 114 Specifier)
+- [x] `package.json`-Import → `import packageJson from '../package.json' with { type: 'json' }`
+- [x] `figlet`: nur noch Default-Export unter ESM → `figlet.textSync(…)` (der Named-Import ging nur über die CJS-Interop)
+- [x] `preset-resolver.ts`: `require(presetName)` → `await import(…)`; absolute Pfade als `file://`-URL (Windows); `default` wird bis zu zweimal ausgepackt (CJS `module.exports` landet unter `default`). CJS-, ESM-, Callback- und `{ default }`-Presets weiterhin getestet
+- [x] `cli-utils.ts`: `import.meta.dirname` / `import.meta.resolve('tsx')` statt `__dirname` / `require.resolve`
+- [x] Build-Output geprüft: `dist/packages/semver/cli/semver.js` mit Shebang, ESM-Syntax, Import-Attribut erhalten, `bin`-Mapping intakt, README kopiert, keine `tslib`-Importe
+- [x] `exports`-Feld: `.` → `lib/index.js` (+ Typen) und `./package.json`; das CLI bleibt über `bin` erreichbar. **Deep Imports** (`@inova/semver/lib/…`) sind damit nicht mehr möglich
+- [x] Smoke-Test: `npm pack` im Dist-Ordner, in leeres Projekt installiert: `npx semver --help`, `next-version -o json` mit `feat:`-Commit (lädt Angular-Preset → `1.0.0-beta.2`), Library per `import` und per `require` (`require(esm)`) geladen
+- [x] Entscheid E2E-Tests: laufen weiter **aus den Quellen über tsx** (schnell, ohne Build-Abhängigkeit im Test-Target); der gebaute `dist`-Output ist über den Smoke-Test abgedeckt
+- [x] **196 Tests grün**, Lint und Typecheck grün; `npm run next-version`/`last-version` verhalten sich wie vor der Umstellung
 
 ### Phase 6 – Runtime-Dependencies (Majors)
 
@@ -166,7 +171,7 @@ Gekoppelt, weil `@nx/eslint` 24 ESLint ≥9 voraussetzt.
 
 | Änderung                                                                                                                                    | Betroffen                                                                                       | Nicht betroffen                                                                     |
 | ------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| Paket ist ESM-only, Node >= 24                                                                                                              | Nutzer mit älterem Node; CJS-Nutzer der Library-API ohne `require(esm)`                         | CLI-Nutzer auf Node 24                                                              |
+| Paket ist ESM-only, Node >= 24; `exports`-Feld erlaubt nur noch den Haupteinstieg (keine Deep Imports wie `@inova/semver/lib/…`)            | Nutzer mit älterem Node; CJS-Nutzer der Library-API ohne `require(esm)`                         | CLI-Nutzer auf Node 24                                                              |
 | `--output json` (`next-version`, `last-version`, `bump`) gibt echtes JSON (`JSON.stringify`, 2 Leerzeichen) statt `util.inspect`-Format aus | Clients, die die bisherige Ausgabe per Regex/`grep` (z. B. `version: '…'`) oder `eval` auslesen | `-f/--outputFile` (war schon JSON), Ausgabe ohne `-o json`, Exit-Codes, Library-API |
 | Im JSON-Modus gehen Debug-, Info- und Warnzeilen auf **stderr**; stdout enthält nur das JSON-Dokument                                       | Clients, die Warnungen bei `-o json` auf stdout erwarten                                        | –                                                                                   |
 | Fehlermeldungen des CLI (z. B. unbekannter Branch, Git-Version) gehen immer auf **stderr** (Exit-Code unverändert 1)                        | Clients, die Fehlertexte auf stdout auswerten                                                   | Auswertung über Exit-Code                                                           |
@@ -231,14 +236,14 @@ Die CLI-Dateien laufen im E2E-Test als Subprozess und erscheinen daher nicht in 
 
 Neue Test-Helfer:
 
-- `lib/test/cli-utils.ts` – `runCli()` startet das CLI als Subprozess. **Einzige Stelle**, die bei Phase 4 (tsx) und Phase 5 (ESM/`dist`) angepasst werden muss.
+- `lib/test/cli-utils.ts` – `runCli()` startet das CLI als Subprozess (seit Phase 4 über tsx aus den Quellen). **Einzige Stelle**, die bei einer Änderung des CLI-Starts angepasst werden muss.
 - `lib/test/env-utils.ts` – `ciFreeEnv()` / `withEnv()` entfernen CI-Variablen, damit Tests lokal und in der CI gleich laufen.
 
 Ursprünglicher Plan (alle Punkte umgesetzt):
 
 1. **CLI-End-to-End** (neue Spec, CLI als Subprozess in temporärem Git-Repo):
    `--help` (Exit 0, Banner), `next-version -o json`, `last-version -c beta -o json`, `list -a` / `list -b` / beide → Fehler, `bump --dry-run` (keine Tags/Commits), unbekannter Branch → Exit 1 mit Meldung, `-f` schreibt Output-Datei.
-   Wird nach Phase 4 mit `tsx` und nach Phase 5 gegen den gebauten `dist`-Output ausgeführt.
+   Läuft seit Phase 4 mit `tsx` aus den Quellen; der `dist`-Output ist über den `npm pack`-Smoke-Test (Phase 5) abgedeckt.
 2. **Preset-Resolver:** `angular`, `conventional-changelog-angular`, Scoped-Name, absoluter Pfad auf lokales CJS-Preset und ESM-Preset (`.mjs`), Callback-Preset, fehlendes Preset → Fehlermeldung mit `cause`, Export ist keine Funktion → Fehler.
 3. **Conventional Commits:** `feat!:` und `fix!:` → major; Commits mit ignorierten Typen (`chore!:`) → kein Bump; Begründungstext (`reason`).
 4. **env-ci / PR-Erkennung:** `isPr()` mit echten Umgebungsvariablen (GitHub Actions `GITHUB_EVENT_NAME=pull_request`, Azure DevOps `SYSTEM_PULLREQUEST_PULLREQUESTID`), Detached HEAD mit Branch aus CI-Umgebung.
@@ -265,7 +270,7 @@ Ursprünglicher Plan (alle Punkte umgesetzt):
 
 - **Library-Nutzer:** Mit `require(esm)` können CJS-Nutzer das Paket weiterhin laden, solange kein Top-Level-`await` verwendet wird.
 - **Nx-Versionslogik:** Integrationstests erzeugen echte Nx-Workspaces; nach der Nx-Migration besonders auf `next-version.nx.spec.ts` achten.
-- **Eigene Commit-Presets** (`commitMessageFormat`) werden nach Phase 5 per `import()` geladen – CJS- und ESM-Presets testen.
+- **Eigene Commit-Presets** (`commitMessageFormat`) werden seit Phase 5 per `import()` geladen – CJS- und ESM-Presets sind getestet.
 - **TS 7** bewusst ausgeklammert (E5).
 
 ## Log
@@ -284,3 +289,4 @@ Ursprünglicher Plan (alle Punkte umgesetzt):
 | 2026-12-15 | Fix B8/B9, Nx-Tests gegen Nx 16 + Nx 24                                                                             | 194 Tests grün                                     |
 | 2026-12-15 | Phase 4: tsx, Fix B10                                                                                               | 196 Tests grün                                     |
 | 2026-12-15 | Test-Workspaces aus npm-Registry-Snapshot (`NPM_REGISTRY_SNAPSHOT`, npm `before`), dokumentiert in README/AGENTS.md | Nx-Specs grün trotz kaputtem `@babel/core@7.29.20` |
+| 2026-12-15 | Phase 5: ESM, TypeScript 6, `exports`, `npm pack`-Smoke-Test                                                        | 196 Tests grün                                     |

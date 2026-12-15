@@ -1,9 +1,8 @@
 import { execFile } from 'child_process';
 import { join } from 'path';
-import { pathToFileURL } from 'url';
-import { ciFreeEnv } from './env-utils';
+import { ciFreeEnv } from './env-utils.js';
 
-const PACKAGE_ROOT = join(__dirname, '..', '..');
+const PACKAGE_ROOT = join(import.meta.dirname, '..', '..');
 const CLI_ENTRY = join(PACKAGE_ROOT, 'cli', 'semver.ts');
 const TS_CONFIG = join(PACKAGE_ROOT, 'tsconfig.lib.json');
 
@@ -25,7 +24,7 @@ export interface CliResult {
  * @returns Exit code and output of the process.
  */
 export function runCli(args: string[], cwd: string, env: Record<string, string> = {}): Promise<CliResult> {
-  const nodeArgs = ['--import', pathToFileURL(require.resolve('tsx')).href, CLI_ENTRY, ...args];
+  const nodeArgs = ['--import', import.meta.resolve('tsx'), CLI_ENTRY, ...args];
 
   return new Promise<CliResult>((resolve) => {
     execFile(

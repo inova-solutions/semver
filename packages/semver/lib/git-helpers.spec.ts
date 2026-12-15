@@ -9,9 +9,9 @@ import {
   lastSemverTag,
   parseGitVersion,
   SemverTagOptions,
-} from './git-helpers';
-import { gitCheckout, gitCommits, gitRepo, gitTagVersion, push } from './test/git-utils';
-import { withEnv } from './test/env-utils';
+} from './git-helpers.js';
+import { gitCheckout, gitCommits, gitRepo, gitTagVersion, push } from './test/git-utils.js';
+import { withEnv } from './test/env-utils.js';
 
 describe('getCurrentBranch', () => {
   beforeEach(() => {

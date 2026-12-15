@@ -1,5 +1,5 @@
 import { exec } from 'child_process';
-import { ProjectType } from '../models';
+import { ProjectType } from '../models.js';
 
 /**
  * Gets the nx projects, optionally only those affected since `base`.

@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import { writeFileSync } from 'fs';
 import { join } from 'path';
-import { loadPreset, presetResolver } from './preset-resolver';
-import { tempDir } from '../test/path-utils';
+import { loadPreset, presetResolver } from './preset-resolver.js';
+import { tempDir } from '../test/path-utils.js';
 
 describe('loadPreset', () => {
   it.each(['angular', 'ANGULAR', 'conventional-changelog-angular'])(

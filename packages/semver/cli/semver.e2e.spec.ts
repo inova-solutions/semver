@@ -2,9 +2,9 @@ import { describe, it, expect, vi } from 'vitest';
 import { readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
 import execa from 'execa';
-import { gitRepo, gitCommits, gitTagVersion, gitCommitFile, gitCheckout, push } from '../lib/test/git-utils';
-import { runCli } from '../lib/test/cli-utils';
-import { ERRORS } from '../lib/constants';
+import { gitRepo, gitCommits, gitTagVersion, gitCommitFile, gitCheckout, push } from '../lib/test/git-utils.js';
+import { runCli } from '../lib/test/cli-utils.js';
+import { ERRORS } from '../lib/constants.js';
 
 /**
  * End-to-end tests for the CLI.

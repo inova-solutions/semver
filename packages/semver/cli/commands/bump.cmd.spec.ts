@@ -1,10 +1,10 @@
 import { describe, it, expect, afterEach, vi } from 'vitest';
 import { Command } from 'commander';
-import * as lib from '../../lib';
-import * as logger from '../../lib/logger';
-import { addBumpCmd } from './bump.cmd';
+import * as lib from '../../lib/index.js';
+import * as logger from '../../lib/logger.js';
+import { addBumpCmd } from './bump.cmd.js';
 
-vi.mock('../../lib', () => ({
+vi.mock('../../lib/index.js', () => ({
   release: vi.fn(),
   getConfig: vi.fn(),
   nextVersion: vi.fn(),
@@ -13,7 +13,7 @@ vi.mock('../../lib', () => ({
   getChannel: vi.fn(),
 }));
 
-vi.mock('../../lib/logger', () => ({
+vi.mock('../../lib/logger.js', () => ({
   debug: vi.fn(),
   json: vi.fn(),
   setJsonOutput: vi.fn(),

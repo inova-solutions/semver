@@ -3,10 +3,10 @@ import { execFile } from 'child_process';
 import conventionalCommitsParser from 'conventional-commits-parser';
 import chalk from 'chalk';
 import { Commit } from 'conventional-commits-parser';
-import { loadPreset, PresetResolverResult, WhatBump } from './preset-resolver';
-import { lastSemverTag } from '../git-helpers';
-import { debug, warn } from '../logger';
-import { BaseContext, OutputFormat, ReleaseType } from '../models';
+import { loadPreset, PresetResolverResult, WhatBump } from './preset-resolver.js';
+import { lastSemverTag } from '../git-helpers.js';
+import { debug, warn } from '../logger.js';
+import { BaseContext, OutputFormat, ReleaseType } from '../models.js';
 
 const VERSIONS: ReleaseType[] = ['major', 'minor', 'patch'];
 type Options = {

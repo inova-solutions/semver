@@ -9,9 +9,9 @@ import {
   isDetachedHead,
   getChannel,
   BaseContext,
-} from '../../lib';
-import { debug, json, setJsonOutput, warn } from '../../lib/logger';
-import { addOptions as addNextVersionOptions } from './next-version.cmd';
+} from '../../lib/index.js';
+import { debug, json, setJsonOutput, warn } from '../../lib/logger.js';
+import { addOptions as addNextVersionOptions } from './next-version.cmd.js';
 
 /**
  * Adds a subcommand to the program for bumping the version and create a new release.

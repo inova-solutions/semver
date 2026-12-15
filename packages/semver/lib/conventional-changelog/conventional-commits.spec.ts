@@ -1,8 +1,8 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { conventionalRecommendedBump } from './conventional-commits';
-import { gitRepo, gitCommits, gitTagVersion, gitCommitFile } from '../test/git-utils';
-import { getConfig, configFileAccess } from '../config';
-import { BaseContext } from '../models';
+import { conventionalRecommendedBump } from './conventional-commits.js';
+import { gitRepo, gitCommits, gitTagVersion, gitCommitFile } from '../test/git-utils.js';
+import { getConfig, configFileAccess } from '../config.js';
+import { BaseContext } from '../models.js';
 
 describe('conventionalRecommendedBump', () => {
   vi.setConfig({ testTimeout: 60000, hookTimeout: 60000 });

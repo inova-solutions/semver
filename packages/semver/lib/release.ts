@@ -1,9 +1,9 @@
 import { valid as validSemver } from 'semver';
 import { existsSync, readFile, writeFile, rm } from 'fs';
-import { debug, info, json, warn } from './logger';
-import { nxAffectedProjects, nxProjectRoot } from './next-version/nx-helpers';
-import { addGitTag, commit, isBranchUpToDate, push } from './git-helpers';
-import { BaseContext, BumpOptions, ProjectType, VersionResult } from './models';
+import { debug, info, json, warn } from './logger.js';
+import { nxAffectedProjects, nxProjectRoot } from './next-version/nx-helpers.js';
+import { addGitTag, commit, isBranchUpToDate, push } from './git-helpers.js';
+import { BaseContext, BumpOptions, ProjectType, VersionResult } from './models.js';
 
 /**
  * Create a new release.

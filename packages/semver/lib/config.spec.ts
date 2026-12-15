@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import type { Config } from './config';
-import * as configModule from './config';
-import * as gitHelpers from './git-helpers';
+import type { Config } from './config.js';
+import * as configModule from './config.js';
+import * as gitHelpers from './git-helpers.js';
 
 const { getConfig, isBetaBranch, isReleaseBranch } = configModule;
 
