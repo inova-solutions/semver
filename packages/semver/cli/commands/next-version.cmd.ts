@@ -17,7 +17,7 @@ import { debug, info } from '../../lib/logger';
  */
 export function addNextVersionCmd(program: Command) {
   addOptions(program.command('next-version').description('Show the version for the pending release')).action(
-    handleCommand
+    handleCommand,
   );
 }
 
@@ -25,18 +25,18 @@ export function addOptions(cmd: Command): Command {
   return cmd
     .option(
       '-w, --workspace <repoType>',
-      'Specify your repo type. Ignore this option if you have only one project in your repo. Or pass "nx" if you are using nx workspace'
+      'Specify your repo type. Ignore this option if you have only one project in your repo. Or pass "nx" if you are using nx workspace',
     )
     .option('-p, --tagPrefix <prefix>', 'Specify a prefix for the git tag to be ignored from the semver checks')
     .option(
       '-b, --bump <bumpType>',
-      'Override the recommended bump by conventional commit analyzer by passing "major", "minor" or "patch"'
+      'Override the recommended bump by conventional commit analyzer by passing "major", "minor" or "patch"',
     )
     .option('--path <path>', 'Specify the path to calculate recommended bump only with git commits related to the path')
     .option('-f, --outputFile <filePath>', 'Path to the file into which the output should be written')
     .option(
       '-t, --projectType <projectType>',
-      'Filtering project by type can be set to `app` oder `lib`. Works only with nx workspaces.'
+      'Filtering project by type can be set to `app` oder `lib`. Works only with nx workspaces.',
     )
     .option('-o, --output <output>', 'Set to "json" for a json output instead of standard console logs.')
     .option('-d, --debug', 'Output debugging information');
@@ -59,6 +59,9 @@ async function handleCommand(options: NextVersionOptions) {
   debug(options.debug, `release channel is ${chalk.blueBright.bold(channel)}`);
 
   ctx = await nextVersion(ctx, options);
+  // no context in a pull request build, the warning was already printed by `nextVersion`
+  if (!ctx) return;
+
   if (isOutputJson) console.log(ctx);
 
   if (ctx.versions)
