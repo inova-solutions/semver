@@ -66,8 +66,8 @@ Reihenfolge gemäss E7. Nach jeder Phase müssen Build, Lint und Tests grün sei
 - [x] AGENTS.md: Dry-Run-Abschnitt korrigiert (`011e06d`)
 - [x] Baseline festhalten (siehe [Baseline](#baseline-2026-12-15))
 - [x] Testabdeckung messen und Lücken identifizieren (siehe [Testabdeckung](#testabdeckung-baseline))
-- [ ] Fehlende Regressionstests ergänzen (noch unter Jest, damit sie die Migration absichern) – siehe [Regressionstests](#geplante-regressionstests)
-- [ ] Flaky Timeouts beheben (siehe Baseline)
+- [x] Fehlende Regressionstests ergänzen (noch unter Jest) – siehe [Regressionstests](#regressionstests-umgesetzt)
+- [x] Flaky Timeouts beheben: `testTimeout: 60000` in `packages/semver/jest.config.ts` (in Phase 3 in die Vitest-Config übernehmen)
 
 ### Phase 1 – Node 24 & Aufräumen
 
@@ -138,18 +138,20 @@ Gekoppelt, weil `@nx/eslint` 24 ESLint ≥9 voraussetzt.
 
 ## Major-Release (E6)
 
-- semver berechnet den Bump aus Conventional Commits. Für 2.0.0 braucht **mindestens ein relevanter Commit** einen `BREAKING CHANGE:`-Footer bzw. `!`.
+- semver berechnet den Bump aus Conventional Commits. Für 2.0.0 braucht **mindestens ein relevanter Commit** einen **`BREAKING CHANGE:`-Footer**.
+- **`!` allein reicht nicht:** Das Angular-Preset (v7) erkennt `feat!:` nicht. Der Header wird nicht geparst, der Commit zählt als Patch (durch Tests belegt, siehe `conventional-commits.spec.ts`). Nach dem Update auf `conventional-changelog-angular` 9 erneut prüfen.
 - **Merge per Squash-Commit:** Auf `main` zählt nur die Squash-Message; die Commits auf diesem Branch sind dafür irrelevant. Die Message muss daher z. B. lauten:
 
   ```text
-  feat!: update 2026-2 (ESM, Node 24, Nx 24, Vitest)
+  feat: update 2026-2 (ESM, Node 24, Nx 24, Vitest)
 
   BREAKING CHANGE: package is ESM-only and requires Node >= 24
   ```
 
-  Ein reines `feat: update` ergibt nur `1.1.0-beta.20` (Beta-Zähler, da `1.1.0` noch nicht stabil released ist).
-- **Achtung:** `chore`, `build`, `ci`, `refactor`, `test`, `docs`, `repo` stehen in `commitTypesToIgnore`. Ein `chore!:`- oder `build!:`-Commit löst **keinen** Major-Bump aus.
-- Nach dem Merge auf `main` entsteht `2.0.0-beta.1`; ob die Beta-Logik in `incrementPrerelease` (von `1.1.0-beta.x` aus) wirklich `2.0.0-beta.1` liefert, vorab mit `npm run next-version` prüfen und durch einen Test absichern.
+  Ohne Footer ergeben `feat: update` **und** `feat!: update` nur `1.1.0-beta.20` (Beta-Zähler, da `1.1.0` noch nicht stabil released ist).
+
+- **Achtung:** `chore`, `build`, `ci`, `refactor`, `test`, `docs`, `repo` stehen in `commitTypesToIgnore`. Ein `refactor:`-Commit mit `BREAKING CHANGE:`-Footer löst **keinen** Major-Bump aus.
+- Das Szenario dieses Repos (main auf `1.1.0-beta.19`, erstes Stable `1.0.0` aus `releases/1.1.0`) ist in `next-version.spec.ts` abgebildet: mit Footer → `2.0.0-beta.1`.
 
 ## Baseline (2026-12-15)
 
@@ -203,9 +205,18 @@ Nicht erfasst ist Code, der in Subprozessen läuft (z. B. in erzeugten Nx-Worksp
 
 **Migrationsrisiko Mocks:** Mehrere Specs spionieren Modul-Exports aus (`jest.spyOn(gitHelpers, 'isPr')`, `jest.spyOn(logger, 'warn')`, `jest.spyOn(lib, …)`). Das funktioniert nur, weil der Code CJS ist; nach der ESM-Umstellung brechen diese Spies. In Phase 3 daher gleich auf `vi.mock` umstellen bzw. env-gesteuert testen.
 
-### Geplante Regressionstests
+### Regressionstests (umgesetzt)
 
-Unter Jest, vor Phase 1, damit sie jede weitere Phase absichern. Priorität absteigend:
+Ergebnis: **11 Suites, 179 Tests grün** (vorher 8 / 95), ~250 s.
+Abdeckung: **Statements 89 %, Branches 79 %, Functions 94 %, Lines 90 %** (vorher 67 / 64 / 75 / 68).
+Die CLI-Dateien laufen im E2E-Test als Subprozess und erscheinen daher nicht in der Messung.
+
+Neue Test-Helfer:
+
+- `lib/test/cli-utils.ts` – `runCli()` startet das CLI als Subprozess. **Einzige Stelle**, die bei Phase 4 (tsx) und Phase 5 (ESM/`dist`) angepasst werden muss.
+- `lib/test/env-utils.ts` – `ciFreeEnv()` / `withEnv()` entfernen CI-Variablen, damit Tests lokal und in der CI gleich laufen.
+
+Ursprünglicher Plan (alle Punkte umgesetzt):
 
 1. **CLI-End-to-End** (neue Spec, CLI als Subprozess in temporärem Git-Repo):
    `--help` (Exit 0, Banner), `next-version -o json`, `last-version -c beta -o json`, `list -a` / `list -b` / beide → Fehler, `bump --dry-run` (keine Tags/Commits), unbekannter Branch → Exit 1 mit Meldung, `-f` schreibt Output-Datei.
@@ -216,6 +227,18 @@ Unter Jest, vor Phase 1, damit sie jede weitere Phase absichern. Priorität abst
 5. **Git-Version:** `parseGitVersion` für typische Ausgaben (`git version 2.56.1.windows.2`, Apple Git), Fehler bei unparsbarem Output.
 6. **Nx-Pfade:** `lastVersion` mit `workspace: 'nx'`; `release` mit `workspace: 'nx'` bumpt `packages/<lib>/package.json` und `dist/…/package.json`; `projectType`-Filter. In bestehende `next-version.nx.spec.ts`-Umgebung integrieren (Workspace-Erzeugung ist teuer).
 7. **Kleinkram:** `semver-helpers`-Fehlerpfade, echtes Lesen von `.semver.json`.
+
+### Gefundene Bugs und Auffälligkeiten
+
+| #   | Befund                                                                                                                                       | Status                                                                                           |
+| --- | -------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| B1  | `semver next-version` stürzt in PR-Builds ab (`TypeError: Cannot read properties of null (reading 'versions')`, Exit 1)                      | **behoben** in `next-version.cmd.ts`, E2E-Test                                                   |
+| B2  | `feat!:` wird vom Angular-Preset nicht erkannt → nur Patch; `chore!:`/`build!:` werden dadurch nicht ignoriert, sondern als Patch gezählt    | Verhalten in Tests festgehalten; nach Preset-Update prüfen                                       |
+| B3  | Unter Windows fehlt `[skip ci]` im Release-Commit: `git commit -m "…"` via `execSync` läuft über `cmd.exe` und schneidet am Zeilenumbruch ab | offen; Fix: `execFileSync('git', ['commit', '-m', message])` (auch robuster gegen Sonderzeichen) |
+| B4  | `--output json` gibt kein JSON aus, sondern `util.inspect`-Format (`console.log(ctx)`)                                                       | offen; Änderung wäre Breaking → ggf. im Major mitnehmen (`JSON.stringify`)                       |
+| B5  | Ohne Befehl beendet commander mit Exit 1 und Hilfe auf stderr; der `console.clear()`/`outputHelp()`-Zweig in `cli/semver.ts` ist toter Code  | offen, kosmetisch                                                                                |
+| B6  | `--projectType lib`: `nx show projects --pattern=*-lib` filtert mit Nx 16 nicht, im Code wird nur nach `app` nachgefiltert                   | Verhalten festgehalten; nach Nx-Migration prüfen                                                 |
+| B7  | `getOrigin()` in `git-helpers.ts` gibt nichts zurück und wird nirgends verwendet                                                             | offen; entfernen                                                                                 |
 
 ## Offene Punkte / Risiken
 
@@ -230,3 +253,4 @@ Unter Jest, vor Phase 1, damit sie jede weitere Phase absichern. Priorität abst
 | ---------- | --------------------------------------------- | --------------- |
 | 2026-12-15 | Branch angelegt, AGENTS.md Dry-Run korrigiert | `011e06d`       |
 | 2026-12-15 | Abhängigkeitsanalyse, Entscheidungen E1–E7    | dieses Dokument |
+| 2026-12-15 | Regressionstests, Fix B1, Timeout             | 179 Tests grün  |
