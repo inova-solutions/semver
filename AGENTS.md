@@ -55,12 +55,13 @@
   - `releases/*` produces `rc` versions by default, or stable releases when `releaseCandidate` is `false`
 - Repository-level configuration is read from `.semver.json` at the workspace root when present.
 - Changes in `git-helpers.ts`, `release.ts`, `last-version.ts`, or `next-version/**` are high-risk because they affect tagging, branch detection, CI behavior, and release side effects.
-- Nx-specific versioning logic shells out to `npx nx show projects`; preserve command compatibility with the pinned Nx setup in this repo unless the task is explicitly an Nx migration.
+- Nx-specific versioning logic shells out to `npx nx show projects --json` and `npx nx show project <name> --json`. Since Nx 20, projects can be named after their package (`@org/lib-a` in `packages/lib-a`): never derive a project folder from its name. The Nx integration tests cover an Nx 24 and an Nx 16 workspace.
 
 ## Testing And Verification
 
 - Tests live next to the source as `*.spec.ts`, with important integration-style coverage under `packages/semver/lib/**` and `packages/semver/lib/next-version/**`.
 - Many tests create temporary git repositories and temporary Nx workspaces. Git must be available, and these tests exercise real filesystem and CLI behavior rather than pure unit mocks.
+- The tests run with Vitest. The temporary Nx workspaces are installed from an npm registry snapshot (`NPM_REGISTRY_SNAPSHOT` in `packages/semver/lib/test/nx-utils.ts`). When updating dependencies, especially Nx, move this date forward and run the Nx integration tests (see "Tests" in `README.md`).
 - After changing runtime logic, prefer running the relevant Nx target(s) for `semver`. For release/version-calculation changes, also consider the root scripts above as smoke tests when safe.
 - CI installs dependencies in both the workspace root and `packages/semver`, then runs affected `test`, `lint`, and `build` jobs. Do not assume a root-only install is the whole story.
 

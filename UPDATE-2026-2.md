@@ -270,16 +270,17 @@ Ursprünglicher Plan (alle Punkte umgesetzt):
 
 ## Log
 
-| Datum      | Schritt                                            | Ergebnis                                                                                                                        |
-| ---------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| 2026-12-15 | Branch angelegt, AGENTS.md Dry-Run korrigiert      | `011e06d`                                                                                                                       |
-| 2026-12-15 | Abhängigkeitsanalyse, Entscheidungen E1–E7         | dieses Dokument                                                                                                                 |
-| 2026-12-15 | Regressionstests, Fix B1, Timeout                  | 179 Tests grün                                                                                                                  |
-| 2026-12-15 | Fix B4: echtes JSON bei `--output json`            | `6f747a3`                                                                                                                       |
-| 2026-12-15 | Fix B3: git ohne Shell (`[skip ci]` unter Windows) | 184 Tests grün                                                                                                                  |
-| 2026-12-15 | Phase 1: Node 24 & Aufräumen                       | 184 Tests grün                                                                                                                  |
-| 2026-12-15 | Phase 2: Nx 24, ESLint 10 Flat Config              | 184 Tests grün                                                                                                                  |
-| 2026-12-15 | Nx Cloud abgeschaltet                              | `4e202d3`                                                                                                                       |
-| 2026-12-15 | Phase 3: Jest → Vitest                             | 184 Tests grün                                                                                                                  |
-| 2026-12-15 | Fix B8/B9, Nx-Tests gegen Nx 16 + Nx 24            | 194 Tests grün                                                                                                                  |
-| 2026-12-15 | Phase 4: tsx, Fix B10                              | 176 Tests grün; Nx-Specs blockiert (npm-Registry: `@babel/core@7.29.20` verlangt nicht existierendes `@babel/helpers@^7.29.20`) |
+| Datum      | Schritt                                                                                                             | Ergebnis                                           |
+| ---------- | ------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+| 2026-12-15 | Branch angelegt, AGENTS.md Dry-Run korrigiert                                                                       | `011e06d`                                          |
+| 2026-12-15 | Abhängigkeitsanalyse, Entscheidungen E1–E7                                                                          | dieses Dokument                                    |
+| 2026-12-15 | Regressionstests, Fix B1, Timeout                                                                                   | 179 Tests grün                                     |
+| 2026-12-15 | Fix B4: echtes JSON bei `--output json`                                                                             | `6f747a3`                                          |
+| 2026-12-15 | Fix B3: git ohne Shell (`[skip ci]` unter Windows)                                                                  | 184 Tests grün                                     |
+| 2026-12-15 | Phase 1: Node 24 & Aufräumen                                                                                        | 184 Tests grün                                     |
+| 2026-12-15 | Phase 2: Nx 24, ESLint 10 Flat Config                                                                               | 184 Tests grün                                     |
+| 2026-12-15 | Nx Cloud abgeschaltet                                                                                               | `4e202d3`                                          |
+| 2026-12-15 | Phase 3: Jest → Vitest                                                                                              | 184 Tests grün                                     |
+| 2026-12-15 | Fix B8/B9, Nx-Tests gegen Nx 16 + Nx 24                                                                             | 194 Tests grün                                     |
+| 2026-12-15 | Phase 4: tsx, Fix B10                                                                                               | 196 Tests grün                                     |
+| 2026-12-15 | Test-Workspaces aus npm-Registry-Snapshot (`NPM_REGISTRY_SNAPSHOT`, npm `before`), dokumentiert in README/AGENTS.md | Nx-Specs grün trotz kaputtem `@babel/core@7.29.20` |
