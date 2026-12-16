@@ -26,14 +26,8 @@ async function main() {
     addBumpCmd(program);
     addLastVersionCmd(program);
 
-    // run
+    // run (without a command, commander prints the help on stderr and exits with 1)
     await program.parseAsync();
-
-    // show help if no command and no options passed
-    if (!process.argv.slice(2).length) {
-      console.clear();
-      program.outputHelp();
-    }
   } catch (error) {
     console.error(style('red', error));
     process.exit(1);

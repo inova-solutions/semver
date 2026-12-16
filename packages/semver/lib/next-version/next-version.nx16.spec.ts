@@ -7,6 +7,4 @@ describeNxWorkspace({
   nxVersion: 16,
   project: (lib) => lib,
   root: (lib) => lib,
-  // `nx show projects --pattern=*-lib` does not filter in Nx 16, the code only post-filters apps
-  libFilterResult: ['lib-a', 'lib-b', 'lib-c'],
 });

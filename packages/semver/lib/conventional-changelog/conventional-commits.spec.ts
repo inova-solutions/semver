@@ -30,13 +30,13 @@ describe('conventionalRecommendedBump', () => {
       'There is 1 BREAKING CHANGE and 0 features',
     ],
     [['chore: a chore', 'fix: a fix'], 'patch', 'There are 0 BREAKING CHANGES and 0 features'],
-    // The angular preset does not support the `!` notation: the header is not parsed (type is null),
-    // so the commit is neither a breaking change nor ignored, it counts as a patch.
-    [['feat!: a breaking feat'], 'patch', 'There are 0 BREAKING CHANGES and 0 features'],
-    [['fix!: a breaking fix'], 'patch', 'There are 0 BREAKING CHANGES and 0 features'],
-    [['feat(scope)!: a breaking feat with scope'], 'patch', 'There are 0 BREAKING CHANGES and 0 features'],
-    [['chore!: a breaking chore'], 'patch', 'There are 0 BREAKING CHANGES and 0 features'],
-    [['build!: a breaking build'], 'patch', 'There are 0 BREAKING CHANGES and 0 features'],
+    // `!` notation (since 2.0, see withBreakingHeader)
+    [['feat!: a breaking feat'], 'major', 'There is 1 BREAKING CHANGE and 0 features'],
+    [['fix!: a breaking fix'], 'major', 'There is 1 BREAKING CHANGE and 0 features'],
+    [['feat(scope)!: a breaking feat with scope'], 'major', 'There is 1 BREAKING CHANGE and 0 features'],
+    [['fix: a fix', 'feat!: a breaking feat'], 'major', 'There is 1 BREAKING CHANGE and 0 features'],
+    // `!` without a colon directly after it is not a breaking header
+    [['feat! a typo'], 'patch', 'There are 0 BREAKING CHANGES and 0 features'],
   ])('%j → %s', async (messages, releaseType, reason) => {
     const { result } = await recommendedBump(messages);
 
@@ -46,6 +46,8 @@ describe('conventionalRecommendedBump', () => {
   it.each([
     [['refactor: a refactoring\n\nBREAKING CHANGE: ignored, because refactor is ignored']],
     [['docs: docs', 'test: tests', 'ci: ci', 'repo: repo']],
+    // ignored commit types stay ignored with the `!` notation
+    [['chore!: a breaking chore', 'build!: a breaking build']],
   ])('ignored commit types do not produce a bump: %j', async (messages) => {
     const { result, ctx } = await recommendedBump(messages);
 

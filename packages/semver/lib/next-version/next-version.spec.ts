@@ -859,8 +859,8 @@ describe('nextVersion in main, after first stable release 1.0.0 from a 1.1.0 rel
   it.each([
     ['feat!: update\n\nBREAKING CHANGE: ESM only', '2.0.0-beta.1'],
     ['feat: update\n\nBREAKING CHANGE: ESM only', '2.0.0-beta.1'],
-    // without the BREAKING CHANGE footer there is no major release (angular preset ignores `!`)
-    ['feat!: update', '1.1.0-beta.20'],
+    // since 2.0 the `!` notation alone is enough for a major release
+    ['feat!: update', '2.0.0-beta.1'],
     ['feat: update', '1.1.0-beta.20'],
     ['fix: update', '1.1.0-beta.20'],
   ])('squash commit %j → %s', async (message, expected) => {

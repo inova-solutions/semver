@@ -1,4 +1,4 @@
-import { exec, execFileSync, execSync, StdioOptions } from 'child_process';
+import { exec, execFileSync, StdioOptions } from 'child_process';
 import { valid as validSemver, sort as sortSemver, SemVer } from 'semver';
 import { isBetaBranch, isReleaseBranch } from './config.js';
 import { ERRORS } from './constants.js';
@@ -132,13 +132,6 @@ export async function getAllTags(options: SemverTagOptions): Promise<string[]> {
 export function addGitTag(gitTag: string, commit = 'HEAD', stdio: StdioOptions = undefined): void {
   git(['tag', gitTag, commit], stdio);
   git(['push', 'origin', gitTag], stdio);
-}
-
-/**
- * Gets the branch name from origin.
- */
-export function getOrigin() {
-  execSync(`git for-each-ref --format='%(upstream:short)' "$(git symbolic-ref -q HEAD)"`).toString().trim();
 }
 
 /**

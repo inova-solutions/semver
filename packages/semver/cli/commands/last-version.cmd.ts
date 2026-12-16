@@ -31,7 +31,7 @@ export function addOptions(cmd: Command): Command {
     .option('-f, --outputFile <filePath>', 'Path to the file into which the output should be written')
     .option(
       '-t, --projectType <projectType>',
-      'Filtering project by type can be set to `app` oder `lib`. Works only with nx workspaces.',
+      'Filter the projects by their Nx project type: `app` (application) or `lib` (library). Works only with nx workspaces.',
     )
     .option('-o, --output <output>', 'Set to "json" for a json output instead of standard console logs.')
     .option('-d, --debug', 'Output debugging information');

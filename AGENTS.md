@@ -33,12 +33,12 @@
 
 ## Package Manager And Commands
 
-- This repo uses `npm`, not `pnpm` or `yarn`.
+- This repo uses `npm`, not `pnpm` or `yarn`, and requires Node.js 24 (`.nvmrc`).
 - Before running CLI scripts locally, install dependencies in both places:
   - `npm ci` in the workspace root
   - `npm ci` in `packages/semver`
 - Prefer `npm exec nx run semver:build`, `npm exec nx run semver:test`, and `npm exec nx run semver:lint`.
-- Useful root scripts for local behavior checks are:
+- The root scripts run the CLI from source with `tsx` (no build needed). Useful root scripts for local behavior checks are:
   - `npm run start`
   - `npm run last-version`
   - `npm run next-version`
@@ -60,6 +60,7 @@
 
 ## Testing And Verification
 
+- The package is ESM (`"type": "module"`, TypeScript `nodenext`): relative imports need a `.js` extension.
 - Tests live next to the source as `*.spec.ts`, with important integration-style coverage under `packages/semver/lib/**` and `packages/semver/lib/next-version/**`.
 - Many tests create temporary git repositories and temporary Nx workspaces. Git must be available, and these tests exercise real filesystem and CLI behavior rather than pure unit mocks.
 - The tests run with Vitest. The temporary Nx workspaces are installed from an npm registry snapshot (`NPM_REGISTRY_SNAPSHOT` in `packages/semver/lib/test/nx-utils.ts`). When updating dependencies, especially Nx, move this date forward and run the Nx integration tests (see "Tests" in `README.md`).

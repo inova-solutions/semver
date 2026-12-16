@@ -40,7 +40,7 @@ async function whatBump(options: Options, config: PresetResolverResult, ctx: Bas
     throw Error('whatBump must be a function');
   }
 
-  const parserOpts = presetParserOptions(config);
+  const parserOpts = withBreakingHeader(presetParserOptions(config) as ParserOptions, options.preset);
 
   const from = tag ? (options.tagPrefix ? `${options.tagPrefix}${tag}` : tag) : undefined;
   const commits = await getCommits(from, options.path, parserOpts);
@@ -92,6 +92,22 @@ async function getCommits(from: string | undefined, path: string | undefined, pa
     .filter(Boolean)
     .map((commit) => parser.parse(commit))
     .filter((commit): commit is Commit => Boolean(commit));
+}
+
+const ANGULAR_PRESET_NAMES = ['angular', 'conventional-changelog-angular'];
+
+/**
+ * Adds support for the `!` notation of Conventional Commits (e.g. `feat!: …`, `fix(scope)!: …`) to the
+ * angular preset, which does not parse such headers. A `!` header produces a `BREAKING CHANGE` note, like
+ * a `BREAKING CHANGE:` footer. Other presets are not changed.
+ */
+export function withBreakingHeader(options: ParserOptions | undefined, preset: string): ParserOptions {
+  if (!ANGULAR_PRESET_NAMES.includes(preset?.toLowerCase()) || options?.breakingHeaderPattern) return options;
+  return {
+    ...options,
+    headerPattern: /^(\w*)(?:\((.*)\))?!?: (.*)$/,
+    breakingHeaderPattern: /^(\w*)(?:\((.*)\))?!: (.*)$/,
+  };
 }
 
 /**

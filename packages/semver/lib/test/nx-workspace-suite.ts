@@ -21,8 +21,6 @@ export interface NxWorkspace {
   project: (lib: string) => string;
   /** Root folder of the nx project for a library, relative to the workspace. */
   root: (lib: string) => string;
-  /** Expected result of the `projectType: 'lib'` filter (see B6 in the update document). */
-  libFilterResult: string[];
 }
 
 /**
@@ -154,15 +152,20 @@ export function describeNxWorkspace(ws: NxWorkspace) {
     it('nxAffectedProjects lists all projects and filters by type', async () => {
       const cwd = workspacePath;
 
-      const all = await inDir(cwd, () => nxAffectedProjects());
-      const libs = await inDir(cwd, () => nxAffectedProjects(undefined, 'lib'));
-      const apps = await inDir(cwd, () => nxAffectedProjects(undefined, 'app'));
+      // lib-c becomes an application for this test (the type comes from Nx, not from the project name)
+      setProjectType(join(cwd, ws.root('lib-c')), 'application');
 
-      expect(all).toEqual(expect.arrayContaining([libA, libB, libC]));
-      // The type filter relies on the naming convention "<name>-lib" / "<name>-app".
-      // Re-check this behavior after each Nx update.
-      expect(libs.sort()).toEqual(ws.libFilterResult);
-      expect(apps).toEqual([]);
+      try {
+        const all = await inDir(cwd, () => nxAffectedProjects());
+        const libs = await inDir(cwd, () => nxAffectedProjects(undefined, 'lib'));
+        const apps = await inDir(cwd, () => nxAffectedProjects(undefined, 'app'));
+
+        expect(all).toEqual(expect.arrayContaining([libA, libB, libC]));
+        expect(libs.sort()).toEqual([libA, libB].sort());
+        expect(apps).toEqual([libC]);
+      } finally {
+        await execa('git', ['checkout', '--', ws.root('lib-c')], { cwd });
+      }
     });
 
     it('nxAffectedProjects with base only lists affected projects', async () => {
@@ -312,4 +315,23 @@ function sortByProject(a: VersionResult, b: VersionResult) {
   if (projectA < projectB) return -1;
   if (projectA > projectB) return 1;
   return 0;
+}
+
+/**
+ * Sets the Nx project type in `project.json` (Nx 16 libraries) or in the `nx` field of `package.json`
+ * (Nx 24 libraries without `project.json`).
+ */
+function setProjectType(projectRoot: string, projectType: 'application' | 'library') {
+  const projectJson = join(projectRoot, 'project.json');
+  if (existsSync(projectJson)) {
+    const project = JSON.parse(readFileSync(projectJson, 'utf8'));
+    writeFileSync(projectJson, JSON.stringify({ ...project, projectType }, undefined, 2));
+    return;
+  }
+  const packageJsonPath = join(projectRoot, 'package.json');
+  const packageJson = JSON.parse(readFileSync(packageJsonPath, 'utf8'));
+  writeFileSync(
+    packageJsonPath,
+    JSON.stringify({ ...packageJson, nx: { ...packageJson.nx, projectType } }, undefined, 2),
+  );
 }

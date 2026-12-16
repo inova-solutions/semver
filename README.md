@@ -4,13 +4,15 @@ Projects for managing semantic versioning in git repos.
 
 ## Local Development
 
-Install dependencies in both the workspace root and the published package before running local CLI commands:
+Requires Node.js 24 (see `.nvmrc`). Install dependencies in both the workspace root and the published package before running local CLI commands:
 
 ```bash
 npm ci
 cd packages/semver
 npm ci
 ```
+
+The root scripts run the CLI from source with [tsx](https://tsx.is) (`npm run start` watches for changes).
 
 This repository keeps separate `package-lock.json` files for the root workspace and `packages/semver`. Commands such as `npm run next-version`, `npm run last-version`, and `npm run bump` depend on the package-local install and can fail with missing modules if only the root install was done.
 
