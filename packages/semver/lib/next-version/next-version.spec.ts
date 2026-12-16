@@ -6,12 +6,37 @@ import { ERRORS } from '../constants.js';
 import { NextVersionOptions } from '../models.js';
 import * as gitHelpers from '../git-helpers.js';
 import * as logger from '../logger.js';
+import * as nxHelpers from './nx-helpers.js';
 import { getCurrentBranch } from '../git-helpers.js';
 
 // These tests use temporary git repos and should not inherit the outer CI PR state.
 beforeEach(() => {
   vi.spyOn(gitHelpers, 'isPr').mockReturnValue(false);
   vi.spyOn(configFileAccess, 'fileExists').mockReturnValue(false);
+});
+
+describe('nextVersion in an nx workspace without affected projects', () => {
+  beforeEach(() => {
+    vi.spyOn(console, 'log').mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    vi.resetAllMocks();
+    vi.restoreAllMocks();
+  });
+
+  it('only returns the version of the repository (no "undefined/" project tag)', async () => {
+    // e.g. only files outside of nx projects changed since the last release
+    const affected = vi.spyOn(nxHelpers, 'nxAffectedProjects').mockResolvedValue([]);
+    const config = await getConfig();
+    const { cwd } = await gitRepo(false);
+    await commitAndTag('feat: first feat', '1.0.0-beta.1', cwd);
+    await gitCommits(['fix: change outside of the nx projects'], { cwd });
+
+    const versions = await testNextVersion(cwd, config, { workspace: 'nx' });
+
+    expect(affected).toHaveBeenCalledWith('1.0.0-beta.1', undefined);
+    expect(versions).toEqual([{ tag: '1.0.0-beta.2', version: '1.0.0-beta.2' }]);
+  });
 });
 
 describe('nextVersion in main, no release branch exists', () => {
