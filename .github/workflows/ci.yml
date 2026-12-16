@@ -2,6 +2,8 @@ name: ci
 on:
   push:
     branches: ['main', 'releases/**']
+  # manual run (Actions > ci > Run workflow), e.g. if a push was skipped because of a skip marker in the commit message
+  workflow_dispatch:
 
 permissions:
   id-token: write  # Required for OIDC to publish on npm registry
