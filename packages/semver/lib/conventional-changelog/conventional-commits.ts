@@ -114,11 +114,11 @@ export function withBreakingHeader(options: ParserOptions | undefined, preset: s
  * conventional-commits-parser >= 6 only recognizes notes (e.g. `BREAKING CHANGE:`) at the start of a line
  * (optionally after `* `). Up to v5, leading whitespace was allowed as well, e.g. an indented footer.
  * A missed breaking change leads to a too small version bump, so the previous, more tolerant pattern is kept
- * unless the preset defines its own `notesPattern`.
+ * (case insensitive, like before) unless the preset defines its own `notesPattern`.
  */
 export function withLegacyNotesPattern(options: ParserOptions | undefined): ParserOptions {
   if (options?.notesPattern) return options;
-  return { ...options, notesPattern: (keywords: string) => new RegExp(`^[\\s|*]*(${keywords})[:\\s]+(.*)`) };
+  return { ...options, notesPattern: (keywords: string) => new RegExp(`^[\\s|*]*(${keywords})[:\\s]+(.*)`, 'i') };
 }
 
 function runGitLog(args: string[]): Promise<string> {

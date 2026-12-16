@@ -95,7 +95,9 @@ function isPresetFactory(presetFactory: unknown): presetFactory is PresetFactory
  * Invokes a preset factory that declares a parameter. Legacy presets expect a callback
  * (`(cb) => cb(null, config)`), current presets expect an optional config object
  * (`createPreset(config)`) and return the preset. Both are supported: the factory gets the
- * callback, and a returned value wins over the callback.
+ * callback, and a returned (or resolved) value wins over the callback only if it is a preset.
+ * Anything else (e.g. the timer of `cb => setTimeout(() => cb(null, config))`) is ignored and
+ * the callback is awaited.
  */
 function invokePresetWithArgument(createPreset: PresetFactory): Promise<PresetResolverResult> {
   return new Promise((resolve, reject) => {
@@ -115,13 +117,30 @@ function invokePresetWithArgument(createPreset: PresetFactory): Promise<PresetRe
       return;
     }
 
-    if (returned !== undefined) {
-      Promise.resolve(returned as PresetResolverResult).then(
-        (config) => settle(undefined, config),
+    if (isPreset(returned)) {
+      settle(undefined, returned);
+    } else if (isThenable(returned)) {
+      returned.then(
+        (config) => {
+          if (isPreset(config)) settle(undefined, config);
+        },
         (error: unknown) => settle(error),
       );
     }
   });
+}
+
+/** Whether the value looks like a loaded preset (either preset shape). */
+function isPreset(value: unknown): value is PresetResolverResult {
+  return (
+    !!value &&
+    typeof value === 'object' &&
+    ['parser', 'parserOpts', 'whatBump', 'recommendedBumpOpts'].some((key) => key in value)
+  );
+}
+
+function isThenable(value: unknown): value is PromiseLike<unknown> {
+  return !!value && typeof (value as PromiseLike<unknown>).then === 'function';
 }
 
 type PresetFactory = {

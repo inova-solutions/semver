@@ -77,6 +77,27 @@ describe('loadPreset', () => {
     expect(presetWhatBump(preset)).toBe(whatBump);
   });
 
+  it('waits for the callback if a callback preset returns something else than a preset (e.g. a timer)', async () => {
+    const path = writePreset(
+      'module.exports = (cb) => setTimeout(() => cb(null, { parserOpts: { delayed: true }, recommendedBumpOpts: { whatBump: () => null } }), 10);',
+    );
+
+    const preset = await loadPreset(path);
+
+    expect(presetParserOptions(preset)).toEqual({ delayed: true });
+    expect(typeof presetWhatBump(preset)).toBe('function');
+  });
+
+  it('waits for the callback if an async callback preset resolves without a preset', async () => {
+    const path = writePreset(
+      'module.exports = async (cb) => { setTimeout(() => cb(null, { parserOpts: { asyncCallback: true } }), 10); };',
+    );
+
+    const preset = await loadPreset(path);
+
+    expect(presetParserOptions(preset)).toEqual({ asyncCallback: true });
+  });
+
   it('rejects if a callback preset returns an error', async () => {
     const path = writePreset('module.exports = (cb) => cb(new Error("preset failed"));');
 

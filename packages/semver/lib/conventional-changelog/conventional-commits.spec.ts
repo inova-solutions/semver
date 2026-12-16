@@ -22,6 +22,8 @@ describe('conventionalRecommendedBump', () => {
     [['feat: a feat\n\nBREAKING CHANGE: oh-no'], 'major', 'There is 1 BREAKING CHANGE and 0 features'],
     [['fix: a fix\n\nBREAKING CHANGE: oh-no'], 'major', 'There is 1 BREAKING CHANGE and 0 features'],
     [['feat!: update\n\nBREAKING CHANGE: ESM only'], 'major', 'There is 1 BREAKING CHANGE and 0 features'],
+    // lower case footer: recognized by conventional-commits-parser 5 (case insensitive), kept with withLegacyNotesPattern
+    [['fix: a fix\n\nbreaking change: old API removed'], 'major', 'There is 1 BREAKING CHANGE and 0 features'],
     // indented footer: recognized up to conventional-commits-parser 5, kept with withLegacyNotesPattern
     [['feat: a feat\n    BREAKING CHANGE: indented'], 'major', 'There is 1 BREAKING CHANGE and 0 features'],
     [
