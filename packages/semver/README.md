@@ -69,7 +69,7 @@ const lastTag = await lastSemverTag({ channel });
 
 ## Migrating from 1.x
 
-2.0 is a major release. Most CLI users only need Node.js 24. Check the following points:
+2.0 is a major release (first stable version: 2.0.0). Most CLI users only need Node.js 24. Check the following points:
 
 - **Node.js >= 24** is required. The package is ESM-only; CommonJS code can still load it with `require` (Node's `require(esm)`).
 - **`--output json`** (`next-version`, `last-version`, `bump`) prints valid JSON (`JSON.stringify`). 1.x printed JavaScript object notation (e.g. `version: '1.0.0'`). Parse the output with a JSON parser instead of regular expressions. Files written with `-f, --outputFile` were JSON before and did not change.
