@@ -33,12 +33,12 @@
 
 ## Package Manager And Commands
 
-- This repo uses `npm`, not `pnpm` or `yarn`.
+- This repo uses `npm`, not `pnpm` or `yarn`, and requires Node.js 24 (`.nvmrc`).
 - Before running CLI scripts locally, install dependencies in both places:
   - `npm ci` in the workspace root
   - `npm ci` in `packages/semver`
 - Prefer `npm exec nx run semver:build`, `npm exec nx run semver:test`, and `npm exec nx run semver:lint`.
-- Useful root scripts for local behavior checks are:
+- The root scripts run the CLI from source with `tsx` (no build needed). Useful root scripts for local behavior checks are:
   - `npm run start`
   - `npm run last-version`
   - `npm run next-version`
@@ -54,13 +54,16 @@
   - `main` produces `beta` versions
   - `releases/*` produces `rc` versions by default, or stable releases when `releaseCandidate` is `false`
 - Repository-level configuration is read from `.semver.json` at the workspace root when present.
+- The package is ESM-only, but clients load the library from CommonJS (Node `require(esm)`, or tsx in CommonJS mode, which resolves with the `require` condition). Runtime dependencies whose `exports` only offer an `import` condition (e.g. `conventional-commits-parser`, `conventional-changelog-angular`) must be loaded with `await import()`, not with a static import. Check with `npm pack` and a tsx script in a project without `"type": "module"`.
 - Changes in `git-helpers.ts`, `release.ts`, `last-version.ts`, or `next-version/**` are high-risk because they affect tagging, branch detection, CI behavior, and release side effects.
-- Nx-specific versioning logic shells out to `npx nx show projects`; preserve command compatibility with the pinned Nx setup in this repo unless the task is explicitly an Nx migration.
+- Nx-specific versioning logic shells out to `npx nx show projects --json` and `npx nx show project <name> --json`. Since Nx 20, projects can be named after their package (`@org/lib-a` in `packages/lib-a`): never derive a project folder from its name. The Nx integration tests cover an Nx 24 and an Nx 16 workspace.
 
 ## Testing And Verification
 
+- The package is ESM (`"type": "module"`, TypeScript `nodenext`): relative imports need a `.js` extension.
 - Tests live next to the source as `*.spec.ts`, with important integration-style coverage under `packages/semver/lib/**` and `packages/semver/lib/next-version/**`.
 - Many tests create temporary git repositories and temporary Nx workspaces. Git must be available, and these tests exercise real filesystem and CLI behavior rather than pure unit mocks.
+- The tests run with Vitest. The temporary Nx workspaces are installed from an npm registry snapshot (`NPM_REGISTRY_SNAPSHOT` in `packages/semver/lib/test/nx-utils.ts`). When updating dependencies, especially Nx, move this date forward and run the Nx integration tests (see "Tests" in `README.md`).
 - After changing runtime logic, prefer running the relevant Nx target(s) for `semver`. For release/version-calculation changes, also consider the root scripts above as smoke tests when safe.
 - CI installs dependencies in both the workspace root and `packages/semver`, then runs affected `test`, `lint`, and `build` jobs. Do not assume a root-only install is the whole story.
 
@@ -72,10 +75,11 @@
 
 ## Safety Notes For Agents
 
-- There is currently no dedicated dry-run mode for the release flow.
-- Use `npm run next-version`, `npm run last-version`, or the equivalent CLI commands as read-only preview commands.
+- `bump` supports a dry-run mode: `semver bump --dry-run` (locally `npm run bump -- --dry-run`). It still performs the read operations needed to calculate the release (git tags, remote HEAD, Nx projects), but it does not write files, create commits, push, or create tags; each skipped write is logged as `dry-run: would ...`.
+- Use `npm run next-version`, `npm run last-version`, `npm run bump -- --dry-run`, or the equivalent CLI commands as read-only preview commands.
 - `--skipChoreCommit` on `bump` is not a dry-run flag. It skips the chore commit, but release tagging and push side effects still happen.
-- Do not run `npm run bump` unless the user explicitly wants release side effects. It can update `package.json`, create git commits, create tags, and push to the remote.
+- When changing `release.ts` or `next-version/**`, keep every new write side effect behind the `dryRun` option and cover it in `release.spec.ts` / `bump.cmd.spec.ts`.
+- Do not run `npm run bump` without `--dry-run` unless the user explicitly wants release side effects. It can update `package.json`, create git commits, create tags, and push to the remote.
 - Avoid committing generated `dist/` output unless the user asks for it.
 - Preserve packaging details when editing build-related files:
   - CLI bin mapping in `packages/semver/package.json`

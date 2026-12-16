@@ -1,9 +1,9 @@
 import { valid as validSemver } from 'semver';
 import { existsSync, readFile, writeFile, rm } from 'fs';
-import { debug, info, warn } from './logger';
-import { nxAffectedProjects } from './next-version/nx-helpers';
-import { addGitTag, commit, isBranchUpToDate, push } from './git-helpers';
-import { BaseContext, BumpOptions, ProjectType, VersionResult } from './models';
+import { debug, info, json, warn } from './logger.js';
+import { nxAffectedProjects, nxProjectRoot } from './next-version/nx-helpers.js';
+import { addGitTag, commit, isBranchUpToDate, push } from './git-helpers.js';
+import { BaseContext, BumpOptions, ProjectType, VersionResult } from './models.js';
 
 /**
  * Create a new release.
@@ -18,8 +18,8 @@ export async function release(ctx: BaseContext, options: BumpOptions): Promise<B
   // check if branch is up to date
   if (!(await isBranchUpToDate())) {
     ctx.warning = `The local branch is behind the remote one, therefore a new version won't be published.`;
-    if (options.output === 'json') {
-      console.log(ctx);
+    if (isOutputJson) {
+      json(ctx);
     } else {
       warn(ctx.warning);
     }
@@ -61,7 +61,7 @@ export async function release(ctx: BaseContext, options: BumpOptions): Promise<B
       ctx.versions.filter((nextVersion) => nextVersion.project),
       options.projectType,
       options.dryRun,
-      isOutputJson
+      isOutputJson,
     );
     hasChanges = true;
   }
@@ -75,7 +75,7 @@ export async function release(ctx: BaseContext, options: BumpOptions): Promise<B
         `chore(release): ${mainVersion.tag}
 [skip ci]
     `,
-        isOutputJson ? 'ignore' : undefined
+        isOutputJson ? 'ignore' : undefined,
       );
       await push(isOutputJson ? 'ignore' : undefined);
     }
@@ -101,46 +101,43 @@ async function bumpNxProjects(
   nextVersions: VersionResult[],
   projectType: ProjectType,
   dryRun = false,
-  isOutputJson = false
+  isOutputJson = false,
 ) {
   const allProjects = await nxAffectedProjects(undefined, projectType);
 
   await Promise.all(
     nextVersions.map(async (tag) => {
       if (allProjects.includes(tag.project)) {
-        const packageJsonPaths = [getNxProjectPackageJson(tag.project), getNxProjectDistPackageJson(tag.project)];
+        const packageJsonPaths = await getNxProjectPackageJsons(tag.project);
 
         await Promise.all(
-          packageJsonPaths
-            .filter((p) => !!p)
-            .map(async (packageJsonPath) => {
-              const packageJson = await readPackageJson(packageJsonPath);
-              packageJson.version = tag.version;
-              if (dryRun) {
-                info(!isOutputJson, `dry-run: would update ${packageJsonPath}`);
-              } else {
-                await updatePackageJson(packageJson, packageJsonPath);
-              }
-            })
+          packageJsonPaths.map(async (packageJsonPath) => {
+            const packageJson = await readPackageJson(packageJsonPath);
+            packageJson.version = tag.version;
+            if (dryRun) {
+              info(!isOutputJson, `dry-run: would update ${packageJsonPath}`);
+            } else {
+              await updatePackageJson(packageJson, packageJsonPath);
+            }
+          }),
         );
       }
-    })
+    }),
   );
 }
 
-function getNxProjectPackageJson(project: string) {
-  let path = `packages/${project}/package.json`;
-  if (existsSync(path)) return path;
-  path = `libs/${project}/package.json`;
-  if (existsSync(path)) return path;
-  return undefined;
-}
-function getNxProjectDistPackageJson(project: string) {
-  let path = `dist/packages/${project}/package.json`;
-  if (existsSync(path)) return path;
-  path = `dist/libs/${project}/package.json`;
-  if (existsSync(path)) return path;
-  return undefined;
+/**
+ * Gets the existing package.json files of an nx project: the one in the project root and the one in the build output
+ * `dist/<project root>`.
+ * @param project Name of the project.
+ * @returns Paths relative to the workspace root.
+ */
+async function getNxProjectPackageJsons(project: string): Promise<string[]> {
+  const root = await nxProjectRoot(project);
+  // a project in the workspace root shares the main package.json, which is bumped separately
+  if (!root || root === '.') return [];
+
+  return [`${root}/package.json`, `dist/${root}/package.json`].filter((path) => existsSync(path));
 }
 
 async function readPackageJson(path: string) {

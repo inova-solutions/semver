@@ -1,12 +1,17 @@
-import type { Config } from './config';
-import * as configModule from './config';
-import * as gitHelpers from './git-helpers';
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
+import type { Config } from './config.js';
+import * as configModule from './config.js';
+import * as gitHelpers from './git-helpers.js';
 
 const { getConfig, isBetaBranch, isReleaseBranch } = configModule;
 
 describe('config, read', () => {
-  beforeEach(() => jest.spyOn(configModule.configFileAccess, 'fileExists').mockReturnValue(false));
-  afterEach(() => jest.resetAllMocks());
+  beforeEach(() => {
+    vi.spyOn(configModule.configFileAccess, 'fileExists').mockReturnValue(false);
+  });
+  afterEach(() => {
+    vi.resetAllMocks();
+  });
   it('default config works', async () => {
     expect(await getConfig()).toEqual<Config>({
       betaBranchName: 'main',
@@ -23,8 +28,8 @@ describe('config, read', () => {
       releaseCandidate: false,
       commitTypesToIgnore: [`ci`, `repo`, `chore`],
     };
-    jest.spyOn(configModule.configFileAccess, 'fileExists').mockReturnValue(true);
-    jest.spyOn(configModule.configFileAccess, 'readFile').mockResolvedValue(JSON.stringify(configMock));
+    vi.spyOn(configModule.configFileAccess, 'fileExists').mockReturnValue(true);
+    vi.spyOn(configModule.configFileAccess, 'readFile').mockResolvedValue(JSON.stringify(configMock));
 
     // act
     const config = await getConfig();
@@ -41,8 +46,12 @@ describe('config, read', () => {
 });
 
 describe('isReleaseBranch', () => {
-  beforeEach(() => jest.spyOn(configModule.configFileAccess, 'fileExists').mockReturnValue(false));
-  afterEach(() => jest.resetAllMocks());
+  beforeEach(() => {
+    vi.spyOn(configModule.configFileAccess, 'fileExists').mockReturnValue(false);
+  });
+  afterEach(() => {
+    vi.resetAllMocks();
+  });
 
   [
     { branchName: 'releases/1.0', expectedMatch: true },
@@ -52,7 +61,7 @@ describe('isReleaseBranch', () => {
   ].forEach(({ branchName, expectedMatch }) => {
     it(`should return ${expectedMatch} for ${branchName}`, async () => {
       // arrange
-      jest.spyOn(gitHelpers, 'getCurrentBranch').mockResolvedValue(branchName);
+      vi.spyOn(gitHelpers, 'getCurrentBranch').mockResolvedValue(branchName);
       // act, assert
       expect(await isReleaseBranch()).toEqual(expectedMatch);
     });
@@ -60,8 +69,12 @@ describe('isReleaseBranch', () => {
 });
 
 describe('isBetaBranch', () => {
-  beforeEach(() => jest.spyOn(configModule.configFileAccess, 'fileExists').mockReturnValue(false));
-  afterEach(() => jest.resetAllMocks());
+  beforeEach(() => {
+    vi.spyOn(configModule.configFileAccess, 'fileExists').mockReturnValue(false);
+  });
+  afterEach(() => {
+    vi.resetAllMocks();
+  });
 
   [
     { branchName: 'main', expectedMatch: true },
@@ -71,7 +84,7 @@ describe('isBetaBranch', () => {
   ].forEach(({ branchName, expectedMatch }) => {
     it(`should return ${expectedMatch} for ${branchName}`, async () => {
       // arrange
-      jest.spyOn(gitHelpers, 'getCurrentBranch').mockResolvedValue(branchName);
+      vi.spyOn(gitHelpers, 'getCurrentBranch').mockResolvedValue(branchName);
       // act, assert
       expect(await isBetaBranch()).toEqual(expectedMatch);
     });

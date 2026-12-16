@@ -3,32 +3,27 @@
   "$schema": "../../node_modules/nx/schemas/project-schema.json",
   "sourceRoot": "packages/semver",
   "projectType": "library",
+  "tags": [],
   "targets": {
     "build": {
       "executor": "@nx/js:tsc",
       "outputs": ["{options.outputPath}"],
       "options": {
         "outputPath": "dist/packages/semver",
-        "main": "packages/semver/cli/semver.ts",
+        "main": "packages/semver/lib/index.ts",
         "tsConfig": "packages/semver/tsconfig.lib.json",
         "assets": ["packages/semver/*.md"]
       }
     },
     "lint": {
-      "executor": "@nx/eslint:lint",
-      "outputs": ["{options.outputFile}"],
       "options": {
-        "lintFilePatterns": ["packages/semver/**/*.ts"]
+        "args": ["packages/semver/**/*.ts"]
       }
     },
     "test": {
-      "executor": "@nx/jest:jest",
-      "outputs": ["{workspaceRoot}/coverage/packages/semver"],
       "options": {
-        "jestConfig": "packages/semver/jest.config.ts",
         "passWithNoTests": true
       }
     }
-  },
-  "tags": []
+  }
 }

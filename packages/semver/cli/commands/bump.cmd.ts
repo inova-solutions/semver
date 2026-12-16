@@ -1,4 +1,3 @@
-import chalk from 'chalk';
 import { Command } from 'commander';
 import {
   release,
@@ -9,9 +8,9 @@ import {
   isDetachedHead,
   getChannel,
   BaseContext,
-} from '../../lib';
-import { debug, warn } from '../../lib/logger';
-import { addOptions as addNextVersionOptions } from './next-version.cmd';
+} from '../../lib/index.js';
+import { debug, json, setJsonOutput, warn, style } from '../../lib/logger.js';
+import { addOptions as addNextVersionOptions } from './next-version.cmd.js';
 
 /**
  * Adds a subcommand to the program for bumping the version and create a new release.
@@ -29,6 +28,7 @@ export function addBumpCmd(program: Command) {
 
 async function handleCommand(options: BumpOptions) {
   const isOutputJson = options.output === 'json';
+  setJsonOutput(isOutputJson);
   if (options.dryRun && !isOutputJson) {
     warn('dry-run mode enabled');
   }
@@ -44,12 +44,12 @@ async function handleCommand(options: BumpOptions) {
   };
   debug(options.debug, `current branch is ${currentBranch}`);
   debug(options.debug && (await isDetachedHead()), `HEAD is detached: true`);
-  debug(options.debug, `release channel is ${chalk.blueBright.bold(channel)}`);
+  debug(options.debug, `release channel is ${style(['blueBright', 'bold'], channel)}`);
 
   ctx = await nextVersion(ctx, options);
   const bumpCtx = await release(ctx, options);
 
   if (bumpCtx && isOutputJson) {
-    console.log(bumpCtx);
+    json(bumpCtx);
   }
 }

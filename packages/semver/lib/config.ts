@@ -1,6 +1,6 @@
 import { readFile as _readFile, existsSync } from 'fs';
-import { CONFIG_FILE } from './constants';
-import { getCurrentBranch } from './git-helpers';
+import { CONFIG_FILE } from './constants.js';
+import { getCurrentBranch } from './git-helpers.js';
 
 export const configFileAccess = {
   fileExists(path: string) {

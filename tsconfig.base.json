@@ -4,22 +4,20 @@
     "rootDir": ".",
     "sourceMap": true,
     "declaration": false,
-    "moduleResolution": "node",
+    "moduleResolution": "nodenext",
     "resolveJsonModule": true,
     "emitDecoratorMetadata": true,
     "experimentalDecorators": true,
     "noImplicitOverride": true,
     "noImplicitReturns": true,
     "importHelpers": true,
-    "target": "esnext",
-    "module": "esnext",
-    "lib": ["es2017", "dom"],
+    "target": "es2024",
+    "module": "nodenext",
+    "lib": ["es2024"],
     "skipLibCheck": true,
     "skipDefaultLibCheck": true,
-    "baseUrl": ".",
-    "paths": {
-      "@inova/semver": ["packages/semver/src/index.ts"]
-    }
+    "strict": false,
+    "noUncheckedSideEffectImports": false
   },
   "exclude": ["node_modules", "tmp"]
 }

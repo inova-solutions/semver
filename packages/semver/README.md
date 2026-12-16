@@ -4,6 +4,8 @@ CLI for managing semantic versioning in git repos.
 
 ## Installation
 
+Requirements: Node.js >= 24 and Git >= 2.22.0.
+
 **Local :**
 For [node](https://nodejs.org/en/about/) projects we recommend installing @inova/semver locally and running the semver command with npx: `npm install --save-dev @inova/semver`
 
@@ -50,6 +52,33 @@ Default is set to `true`.
 Commit types to ignore.
 
 Default: `ci`, `repo`, `docs`, `test`, `chore`, `refactor`, `build`.
+
+## Library usage
+
+The functions of the CLI can also be used from scripts. The package is ESM-only and requires Node >= 24; CommonJS code can load it with `require` (Node's `require(esm)`).
+
+```ts
+import { getChannel, getConfig, getCurrentBranch, lastSemverTag } from '@inova/semver';
+
+const config = await getConfig();
+const channel = await getChannel(config);
+const lastTag = await lastSemverTag({ channel });
+```
+
+`@inova/semver/lib` points to the same entry point and is kept for compatibility with 1.x. It is deprecated: import from `@inova/semver` instead. Other paths into the package (e.g. `@inova/semver/lib/git-helpers`) are not exported.
+
+## Migrating from 1.x
+
+2.0 is a major release. Most CLI users only need Node.js 24. Check the following points:
+
+- **Node.js >= 24** is required. The package is ESM-only; CommonJS code can still load it with `require` (Node's `require(esm)`).
+- **`--output json`** (`next-version`, `last-version`, `bump`) prints valid JSON (`JSON.stringify`). 1.x printed JavaScript object notation (e.g. `version: '1.0.0'`). Parse the output with a JSON parser instead of regular expressions. Files written with `-f, --outputFile` were JSON before and did not change.
+- With `--output json`, debug, info and warning lines go to **stderr**; stdout only contains the JSON document.
+- Error messages of the CLI always go to **stderr**. The exit code is still `1`.
+- **Library imports:** import from `@inova/semver` (in 1.x the package root loaded the CLI). `@inova/semver/lib` still works but is deprecated. Paths to single files (e.g. `@inova/semver/lib/git-helpers`) are not exported anymore.
+- **`!` notation:** with the default `angular` format, a commit like `feat!: …` or `fix(scope)!: …` is now a breaking change (major release), as defined by Conventional Commits. In 1.x only a `BREAKING CHANGE:` footer was. Ignored commit types (`commitTypesToIgnore`, e.g. `chore!: …`) stay ignored.
+- **`-t, --projectType`** filters by the Nx project type (`app`: application, `lib`: library) instead of the project name. In 1.x `app` matched names ending with `app`, and `lib` did not filter at all.
+- `getOrigin()` was removed (it returned nothing).
 
 ## Commands
 

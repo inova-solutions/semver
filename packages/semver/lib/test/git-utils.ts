@@ -1,8 +1,13 @@
 // copy of: https://github.com/semantic-release/semantic-release/blob/master/test/helpers/git-utils.js
-import execa from 'execa';
+import { execa } from 'execa';
+
+/** Options for the git helpers: the repository to run git in. */
+export interface ExecaOptions {
+  cwd: string;
+}
 import { dirname, join } from 'path';
 import { mkdirSync, writeFileSync } from 'fs';
-import { tempDir, fileUrl } from './path-utils';
+import { tempDir, fileUrl } from './path-utils.js';
 
 /**
  * Initialize a new git repository.
@@ -56,7 +61,7 @@ export async function gitRepo(withRemote: boolean, branch = 'main') {
  * @param sha The commit on which to create the tag. If undefined the tag is created on the last commit.
  * @param execaOptions Options to pass to `execa`.
  */
-export async function gitTagVersion(tagName: string, sha: string, execaOptions: execa.Options<string>) {
+export async function gitTagVersion(tagName: string, sha: string, execaOptions: ExecaOptions) {
   await execa('git', sha ? ['tag', '-f', tagName, sha] : ['tag', tagName], execaOptions);
 }
 
@@ -65,7 +70,7 @@ export async function gitTagVersion(tagName: string, sha: string, execaOptions: 
  * @param messages Commit messages
  * @param execaOptions Options to pass to `execa`.
  */
-export async function gitCommits(messages: string[], execaOptions: execa.Options<string>) {
+export async function gitCommits(messages: string[], execaOptions: ExecaOptions) {
   for (const message of messages) {
     await execa('git', ['commit', '-m', message, '--allow-empty', '--no-gpg-sign'], execaOptions);
   }
@@ -81,7 +86,7 @@ export async function gitCommits(messages: string[], execaOptions: execa.Options
 export async function gitCommitFile(
   fileName: string,
   message: string,
-  execaOptions: execa.Options<string>,
+  execaOptions: ExecaOptions,
   fileContent?: string,
 ) {
   const dir = join(execaOptions.cwd, dirname(fileName));
@@ -99,7 +104,7 @@ export async function gitCommitFile(
  * @param action Create new branch or checkout an existing one.
  * @param execaOptions Options to pass to `execa`.
  */
-export async function gitCheckout(branch: string, action: 'create' | 'checkout', execaOptions: execa.Options<string>) {
+export async function gitCheckout(branch: string, action: 'create' | 'checkout', execaOptions: ExecaOptions) {
   switch (action) {
     case 'create':
       await execa('git', ['checkout', '-b', branch], execaOptions);
@@ -114,7 +119,7 @@ export async function gitCheckout(branch: string, action: 'create' | 'checkout',
  * Push git commits.
  * @param execaOptions Options to pass to `execa`.
  */
-export async function push(execaOptions: execa.Options<string>) {
+export async function push(execaOptions: ExecaOptions) {
   await execa('git', ['push'], { ...execaOptions, stdout: undefined });
 }
 
@@ -123,7 +128,7 @@ export async function push(execaOptions: execa.Options<string>) {
  * @param execaOptions  Options to pass to `execa`.
  * @returns Commit ID.
  */
-export async function getLastCommit(execaOptions: execa.Options<string>) {
+export async function getLastCommit(execaOptions: ExecaOptions) {
   return (await execa('git', ['log', '--branches', '-1', '--pretty=format:%H'], execaOptions)).stdout.trim();
 }
 

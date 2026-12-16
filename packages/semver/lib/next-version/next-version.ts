@@ -1,13 +1,12 @@
-import chalk from 'chalk';
-import { Config, isBetaBranch, isReleaseBranch } from '../config';
-import { conventionalRecommendedBump } from '../conventional-changelog/conventional-commits';
-import { getAllTags, isPr, lastSemverTag } from '../git-helpers';
-import { increment } from './semver-helpers';
-import { debug, info, warn } from '../logger';
-import { nxAffectedProjects } from './nx-helpers';
-import { ERRORS } from '../constants';
-import { NextVersionOptions, VersionResult, Channel, BaseContext } from '../models';
-import { writeFile } from '../utils';
+import { Config, isBetaBranch, isReleaseBranch } from '../config.js';
+import { conventionalRecommendedBump } from '../conventional-changelog/conventional-commits.js';
+import { getAllTags, isPr, lastSemverTag } from '../git-helpers.js';
+import { increment } from './semver-helpers.js';
+import { debug, info, json, warn, style } from '../logger.js';
+import { nxAffectedProjects } from './nx-helpers.js';
+import { ERRORS } from '../constants.js';
+import { NextVersionOptions, VersionResult, Channel, BaseContext } from '../models.js';
+import { writeFile } from '../utils.js';
 
 /**
  * Determine the next version for your repo or your packages in your repo, depending on your workspace type.
@@ -24,8 +23,8 @@ export async function nextVersion(context: BaseContext, options: NextVersionOpti
   // check if is a PR
   if (isPr()) {
     context.warning = `This run was triggered by a pull request and therefore a new version won't be published.`;
-    if (options.output === 'json') {
-      console.log(context);
+    if (isOutputJson) {
+      json(context);
     } else {
       warn(context.warning);
     }
@@ -53,20 +52,24 @@ export async function nextVersion(context: BaseContext, options: NextVersionOpti
         tagPrefix,
         output: options.output,
       },
-      context
+      context,
     );
   }
   if (recommendedBump === undefined && lastTag) return context;
   const bump = recommendedBump?.releaseType ?? 'patch';
 
-  debug(options.debug, `current version is ${chalk.blueBright.bold(lastTag)}`);
-  debug(options.debug, `last release was ${chalk.blueBright.bold(lastReleaseTag)}`);
+  debug(options.debug, `current version is ${style(['blueBright', 'bold'], lastTag)}`);
+  debug(options.debug, `last release was ${style(['blueBright', 'bold'], lastReleaseTag)}`);
 
-  if (recommendedBump?.reason) info(!isOutputJson, `${chalk.greenBright.bold(recommendedBump.reason)}`);
+  if (recommendedBump?.reason) info(!isOutputJson, `${style(['greenBright', 'bold'], recommendedBump.reason)}`);
 
   let packageTags: VersionResult[] = [];
   if (options.workspace === 'nx') {
-    packageTags = await nextVersionNx(context, { bump, tagPrefix, debug: options.debug, path: options.path, projectType: options.projectType }, lastTag);
+    packageTags = await nextVersionNx(
+      context,
+      { bump, tagPrefix, debug: options.debug, path: options.path, projectType: options.projectType },
+      lastTag,
+    );
   }
 
   const incrementedVersion = increment(lastTag, lastReleaseTag, bump, channel, isSwitchingToStable);
@@ -78,7 +81,7 @@ export async function nextVersion(context: BaseContext, options: NextVersionOpti
 
   if (options.outputFile) {
     if (options.dryRun) {
-      info(!isOutputJson, `dry-run: would write next version output to ${chalk.bold(options.outputFile)}`);
+      info(!isOutputJson, `dry-run: would write next version output to ${style('bold', options.outputFile)}`);
     } else {
       await writeFile(JSON.stringify(packageTags, undefined, 2), options.outputFile);
     }
@@ -108,7 +111,7 @@ async function lastSemverReleaseTag(options: { channel: Channel; tagPrefix?: str
 async function nextVersionNx(
   context: BaseContext,
   options: NextVersionOptions,
-  lastTag: string
+  lastTag: string,
 ): Promise<VersionResult[]> {
   const isOutputJson = options.output === 'json';
   const mainTagPrefix = options.tagPrefix ? options.tagPrefix : '';
@@ -116,7 +119,7 @@ async function nextVersionNx(
   const nextVersionResult: VersionResult[] = [];
 
   const getNextVersion = async (project: string) => {
-    info(!isOutputJson, `run for ${chalk.bold(project)}`);
+    info(!isOutputJson, `run for ${style('bold', project)}`);
     const versions = (
       await nextVersion(context, {
         debug: options.debug,

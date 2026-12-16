@@ -1,5 +1,5 @@
 import { Command } from 'commander';
-import { getBranchRelatedTags, getAllTags } from '../../lib';
+import { getBranchRelatedTags, getAllTags } from '../../lib/index.js';
 
 /**
  * Adds a subcommand to the program for listing the existing tags.
