@@ -22,6 +22,13 @@ describe('conventionalRecommendedBump', () => {
     [['feat: a feat\n\nBREAKING CHANGE: oh-no'], 'major', 'There is 1 BREAKING CHANGE and 0 features'],
     [['fix: a fix\n\nBREAKING CHANGE: oh-no'], 'major', 'There is 1 BREAKING CHANGE and 0 features'],
     [['feat!: update\n\nBREAKING CHANGE: ESM only'], 'major', 'There is 1 BREAKING CHANGE and 0 features'],
+    // indented footer: recognized up to conventional-commits-parser 5, kept with withLegacyNotesPattern
+    [['feat: a feat\n    BREAKING CHANGE: indented'], 'major', 'There is 1 BREAKING CHANGE and 0 features'],
+    [
+      ['feat: a feat (#12)\n\n* feat: a\n\n* BREAKING CHANGE: squashed'],
+      'major',
+      'There is 1 BREAKING CHANGE and 0 features',
+    ],
     [['chore: a chore', 'fix: a fix'], 'patch', 'There are 0 BREAKING CHANGES and 0 features'],
     // The angular preset does not support the `!` notation: the header is not parsed (type is null),
     // so the commit is neither a breaking change nor ignored, it counts as a patch.

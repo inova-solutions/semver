@@ -135,12 +135,15 @@ Gekoppelt, weil `@nx/eslint` 24 ESLint ≥9 voraussetzt.
 
 ### Phase 6 – Runtime-Dependencies (Majors)
 
-- [ ] `chalk` 6 (oder Ersatz durch `node:util` `styleText` – entscheiden)
-- [ ] `commander` 15
-- [ ] `conventional-changelog-angular` 9
-- [ ] `conventional-commits-parser` 7 – API-Anpassung in `lib/conventional-changelog/conventional-commits.ts`
-- [ ] `env-ci` 11
-- [ ] `execa` 10 oder durch `node:child_process` ersetzen
+- [x] `chalk` entfernt → `node:util` `styleText` (Entscheid 2026-12-15). Aufrufe über `style()` in `lib/logger.ts`, weil `styleText` anders als chalk bei `undefined` wirft (z. B. noch kein Tag)
+- [x] `commander` 13 → 15: keine Code-Änderung
+- [x] `conventional-changelog-angular` 7 → 9: neue Preset-Form `{ parser, whatBump, … }` statt `parserOpts`/`recommendedBumpOpts`; `createPreset(config)` hat einen Parameter und wurde vom Loader als Callback-Preset behandelt (hätte endlos gewartet). Loader unterstützt jetzt beide Formen (`presetWhatBump`/`presetParserOptions`), eigene Presets alter Form laufen weiter; neue Tests
+- [x] `conventional-commits-parser` 5 → 7: `sync()` → `new CommitParser(opts).parse()`. **Verhaltensänderung abgefangen:** v7 erkennt `BREAKING CHANGE:` nur am Zeilenanfang (eingerückte Footer → 0 statt 1 Note, gefunden durch zwei `next-version`-Tests). Das v5-Muster bleibt per `notesPattern` aktiv, solange das Preset kein eigenes mitbringt (`withLegacyNotesPattern`); Tests für eingerückte und Squash-Footer
+- [x] `feat!:` mit Angular 9 erneut geprüft: wird weiterhin **nicht** als Breaking erkannt (B2 unverändert, `headerPattern` ohne `!`)
+- [x] `env-ci` 7 → 11: keine Code-Änderung (`@types/env-ci` passt weiter)
+- [x] `execa` 5 → 10 (nur Tests): Named Import `{ execa }`; Test-Helfer nutzen einen eigenen Optionstyp `{ cwd }`
+- [x] **Client-Kompatibilität (tsx/CJS):** `conventional-commits-parser` 7 und `conventional-changelog-angular` 9 exportieren nur eine `import`-Bedingung. Clients, die die Library aus CommonJS über tsx laden (Frontend_00 `tools/build-helper`), brachen beim statischen Import ab (`ERR_PACKAGE_PATH_NOT_EXPORTED`), weil tsx dabei mit `require` auflöst; reines Node (`require(esm)`) war nicht betroffen. Parser wird jetzt per `import()` geladen (Preset war es schon). Nachgestellter Client geprüft: tsx CJS und ESM, `require`, Typprüfung, `nextVersion`
+- [x] Runtime-Audit: 0 Findings; Lint, Build und Typecheck grün; **201 Tests grün**
 
 ### Phase 7 – Abschluss
 

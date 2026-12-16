@@ -54,6 +54,7 @@
   - `main` produces `beta` versions
   - `releases/*` produces `rc` versions by default, or stable releases when `releaseCandidate` is `false`
 - Repository-level configuration is read from `.semver.json` at the workspace root when present.
+- The package is ESM-only, but clients load the library from CommonJS (Node `require(esm)`, or tsx in CommonJS mode, which resolves with the `require` condition). Runtime dependencies whose `exports` only offer an `import` condition (e.g. `conventional-commits-parser`, `conventional-changelog-angular`) must be loaded with `await import()`, not with a static import. Check with `npm pack` and a tsx script in a project without `"type": "module"`.
 - Changes in `git-helpers.ts`, `release.ts`, `last-version.ts`, or `next-version/**` are high-risk because they affect tagging, branch detection, CI behavior, and release side effects.
 - Nx-specific versioning logic shells out to `npx nx show projects --json` and `npx nx show project <name> --json`. Since Nx 20, projects can be named after their package (`@org/lib-a` in `packages/lib-a`): never derive a project folder from its name. The Nx integration tests cover an Nx 24 and an Nx 16 workspace.
 

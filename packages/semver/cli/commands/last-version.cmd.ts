@@ -1,5 +1,4 @@
 import { Command } from 'commander';
-import chalk from 'chalk';
 import {
   lastVersion,
   getConfig,
@@ -9,7 +8,7 @@ import {
   BaseContext,
   LastVersionOptions,
 } from '../../lib/index.js';
-import { debug, info, json, setJsonOutput } from '../../lib/logger.js';
+import { debug, info, json, setJsonOutput, style } from '../../lib/logger.js';
 
 /**
  * Adds a subcommand to the program for emitting the last version.
@@ -53,10 +52,13 @@ async function handleCommand(options: LastVersionOptions) {
 
   debug(options.debug, `current branch is ${ctx.currentBranch}`);
   debug(options.debug && (await isDetachedHead()), `HEAD is detached: true`);
-  debug(options.debug, `release channel is ${chalk.blueBright.bold(channel)}`);
+  debug(options.debug, `release channel is ${style(['blueBright', 'bold'], channel)}`);
 
   ctx = await lastVersion(ctx, options);
   if (isOutputJson) json(ctx);
   if (ctx.versions)
-    info(!isOutputJson, `last version(s): ${chalk.greenBright.bold(ctx.versions.map((v) => v.tag).join(', '))}`);
+    info(
+      !isOutputJson,
+      `last version(s): ${style(['greenBright', 'bold'], ctx.versions.map((v) => v.tag).join(', '))}`,
+    );
 }

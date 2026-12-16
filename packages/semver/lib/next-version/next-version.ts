@@ -1,9 +1,8 @@
-import chalk from 'chalk';
 import { Config, isBetaBranch, isReleaseBranch } from '../config.js';
 import { conventionalRecommendedBump } from '../conventional-changelog/conventional-commits.js';
 import { getAllTags, isPr, lastSemverTag } from '../git-helpers.js';
 import { increment } from './semver-helpers.js';
-import { debug, info, json, warn } from '../logger.js';
+import { debug, info, json, warn, style } from '../logger.js';
 import { nxAffectedProjects } from './nx-helpers.js';
 import { ERRORS } from '../constants.js';
 import { NextVersionOptions, VersionResult, Channel, BaseContext } from '../models.js';
@@ -59,10 +58,10 @@ export async function nextVersion(context: BaseContext, options: NextVersionOpti
   if (recommendedBump === undefined && lastTag) return context;
   const bump = recommendedBump?.releaseType ?? 'patch';
 
-  debug(options.debug, `current version is ${chalk.blueBright.bold(lastTag)}`);
-  debug(options.debug, `last release was ${chalk.blueBright.bold(lastReleaseTag)}`);
+  debug(options.debug, `current version is ${style(['blueBright', 'bold'], lastTag)}`);
+  debug(options.debug, `last release was ${style(['blueBright', 'bold'], lastReleaseTag)}`);
 
-  if (recommendedBump?.reason) info(!isOutputJson, `${chalk.greenBright.bold(recommendedBump.reason)}`);
+  if (recommendedBump?.reason) info(!isOutputJson, `${style(['greenBright', 'bold'], recommendedBump.reason)}`);
 
   let packageTags: VersionResult[] = [];
   if (options.workspace === 'nx') {
@@ -82,7 +81,7 @@ export async function nextVersion(context: BaseContext, options: NextVersionOpti
 
   if (options.outputFile) {
     if (options.dryRun) {
-      info(!isOutputJson, `dry-run: would write next version output to ${chalk.bold(options.outputFile)}`);
+      info(!isOutputJson, `dry-run: would write next version output to ${style('bold', options.outputFile)}`);
     } else {
       await writeFile(JSON.stringify(packageTags, undefined, 2), options.outputFile);
     }
@@ -120,7 +119,7 @@ async function nextVersionNx(
   const nextVersionResult: VersionResult[] = [];
 
   const getNextVersion = async (project: string) => {
-    info(!isOutputJson, `run for ${chalk.bold(project)}`);
+    info(!isOutputJson, `run for ${style('bold', project)}`);
     const versions = (
       await nextVersion(context, {
         debug: options.debug,

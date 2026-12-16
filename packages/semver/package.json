@@ -34,11 +34,10 @@
     "./package.json": "./package.json"
   },
   "dependencies": {
-    "chalk": "^4.1.2",
-    "commander": "^13.1.0",
-    "conventional-changelog-angular": "^7.0.0",
-    "conventional-commits-parser": "^5.0.0",
-    "env-ci": "^7.3.0",
+    "commander": "^15.1.0",
+    "conventional-changelog-angular": "^9.4.1",
+    "conventional-commits-parser": "^7.1.5",
+    "env-ci": "^11.2.0",
     "figlet": "^1.13.0",
     "semver": "^7.8.6"
   },
@@ -46,6 +45,6 @@
     "@nx/devkit": "^24.1.1",
     "@types/env-ci": "^3.1.4",
     "@types/semver": "^7.8.0",
-    "execa": "^5.1.1"
+    "execa": "^10.2.1"
   }
 }

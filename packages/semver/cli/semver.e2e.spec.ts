@@ -1,7 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { readFileSync, writeFileSync } from 'fs';
 import { join } from 'path';
-import execa from 'execa';
+import { execa } from 'execa';
 import { gitRepo, gitCommits, gitTagVersion, gitCommitFile, gitCheckout, push } from '../lib/test/git-utils.js';
 import { runCli } from '../lib/test/cli-utils.js';
 import { ERRORS } from '../lib/constants.js';
@@ -9,7 +9,7 @@ import { ERRORS } from '../lib/constants.js';
 /**
  * End-to-end tests for the CLI.
  * The CLI runs as a separate process in a temporary git repository, exactly like in a CI pipeline.
- * They protect the CLI layer (commander, chalk, figlet, package.json import, exit codes) against regressions.
+ * They protect the CLI layer (commander, styleText, figlet, package.json import, exit codes) against regressions.
  */
 describe('semver CLI (e2e)', () => {
   vi.setConfig({ testTimeout: 120000, hookTimeout: 120000 });

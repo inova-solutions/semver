@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import execa from 'execa';
+import { execa } from 'execa';
 import {
   getCurrentBranch,
   getGitVersion,

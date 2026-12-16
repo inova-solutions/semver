@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { writeFileSync } from 'fs';
 import { join } from 'path';
-import { loadPreset, presetResolver } from './preset-resolver.js';
+import { loadPreset, presetParserOptions, presetResolver, presetWhatBump } from './preset-resolver.js';
 import { tempDir } from '../test/path-utils.js';
 
 describe('loadPreset', () => {
@@ -10,8 +10,8 @@ describe('loadPreset', () => {
     async (name) => {
       const preset = await loadPreset(name);
 
-      expect(typeof preset.recommendedBumpOpts.whatBump).toBe('function');
-      expect(preset.parserOpts).toBeDefined();
+      expect(typeof presetWhatBump(preset)).toBe('function');
+      expect(presetParserOptions(preset)).toBeDefined();
     },
   );
 
@@ -48,6 +48,33 @@ describe('loadPreset', () => {
     const preset = await loadPreset(path);
 
     expect(preset.parserOpts).toEqual({ callback: true });
+  });
+
+  it('loads a preset factory with a config parameter (conventional-changelog >= v8)', async () => {
+    const path = writePreset(
+      'module.exports = (config) => ({ parser: { headerPattern: /^(\\w*): (.*)$/ }, whatBump: () => ({ level: 1, reason: "new" }) });',
+    );
+
+    const preset = await loadPreset(path);
+
+    expect(presetParserOptions(preset)).toEqual({ headerPattern: /^(\w*): (.*)$/ });
+    expect(await presetWhatBump(preset)([])).toEqual({ level: 1, reason: 'new' });
+  });
+
+  it('loads an async preset factory with a config parameter', async () => {
+    const path = writePreset('module.exports = async (config) => ({ parser: { async: true } });');
+
+    const preset = await loadPreset(path);
+
+    expect(presetParserOptions(preset)).toEqual({ async: true });
+  });
+
+  it('prefers the options of older presets (recommendedBumpOpts) over the top-level ones', () => {
+    const whatBump = () => ({ level: 2 as const, reason: 'old' });
+    const preset = { parserOpts: { top: true }, recommendedBumpOpts: { parserOpts: { bump: true }, whatBump } };
+
+    expect(presetParserOptions(preset)).toEqual({ bump: true });
+    expect(presetWhatBump(preset)).toBe(whatBump);
   });
 
   it('rejects if a callback preset returns an error', async () => {

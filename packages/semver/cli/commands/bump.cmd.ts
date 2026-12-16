@@ -1,4 +1,3 @@
-import chalk from 'chalk';
 import { Command } from 'commander';
 import {
   release,
@@ -10,7 +9,7 @@ import {
   getChannel,
   BaseContext,
 } from '../../lib/index.js';
-import { debug, json, setJsonOutput, warn } from '../../lib/logger.js';
+import { debug, json, setJsonOutput, warn, style } from '../../lib/logger.js';
 import { addOptions as addNextVersionOptions } from './next-version.cmd.js';
 
 /**
@@ -45,7 +44,7 @@ async function handleCommand(options: BumpOptions) {
   };
   debug(options.debug, `current branch is ${currentBranch}`);
   debug(options.debug && (await isDetachedHead()), `HEAD is detached: true`);
-  debug(options.debug, `release channel is ${chalk.blueBright.bold(channel)}`);
+  debug(options.debug, `release channel is ${style(['blueBright', 'bold'], channel)}`);
 
   ctx = await nextVersion(ctx, options);
   const bumpCtx = await release(ctx, options);

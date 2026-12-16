@@ -1,11 +1,9 @@
 // Adapted from https://github.com/conventional-changelog/conventional-changelog/tree/master/packages/conventional-recommended-bump
 import { execFile } from 'child_process';
-import conventionalCommitsParser from 'conventional-commits-parser';
-import chalk from 'chalk';
-import { Commit } from 'conventional-commits-parser';
-import { loadPreset, PresetResolverResult, WhatBump } from './preset-resolver.js';
+import type { Commit, ParserOptions } from 'conventional-commits-parser';
+import { loadPreset, presetParserOptions, presetWhatBump, PresetResolverResult, WhatBump } from './preset-resolver.js';
 import { lastSemverTag } from '../git-helpers.js';
-import { debug, warn } from '../logger.js';
+import { debug, warn, style } from '../logger.js';
 import { BaseContext, OutputFormat, ReleaseType } from '../models.js';
 
 const VERSIONS: ReleaseType[] = ['major', 'minor', 'patch'];
@@ -35,18 +33,14 @@ export async function conventionalRecommendedBump(
 
 async function whatBump(options: Options, config: PresetResolverResult, ctx: BaseContext) {
   const tag = await lastSemverTag({ channel: ctx.channel, tagPrefix: options.tagPrefix });
-  debug(options.debug, `get commits since ${chalk.blueBright.bold(tag)}`);
-  const _whatBump = options.whatBump || config.recommendedBumpOpts?.whatBump;
+  debug(options.debug, `get commits since ${style(['blueBright', 'bold'], tag)}`);
+  const _whatBump = options.whatBump || presetWhatBump(config);
 
   if (typeof _whatBump !== 'function') {
     throw Error('whatBump must be a function');
   }
 
-  // TODO: For now we defer to `config.recommendedBumpOpts.parserOpts` if it exists, as our initial refactor
-  // efforts created a `parserOpts` object under the `recommendedBumpOpts` object in each preset package.
-  // In the future we want to merge differences found in `recommendedBumpOpts.parserOpts` into the top-level
-  // `parserOpts` object and remove `recommendedBumpOpts.parserOpts` from each preset package if it exists.
-  const parserOpts = config.recommendedBumpOpts?.parserOpts ? config.recommendedBumpOpts.parserOpts : config.parserOpts;
+  const parserOpts = presetParserOptions(config);
 
   const from = tag ? (options.tagPrefix ? `${options.tagPrefix}${tag}` : tag) : undefined;
   const commits = await getCommits(from, options.path, parserOpts);
@@ -88,20 +82,27 @@ async function getCommits(from: string | undefined, path: string | undefined, pa
   }
 
   const stdout = await runGitLog(gitArgs);
+  // Loaded with import(): the package only exports an `import` condition. A static import breaks clients that
+  // load this library from CommonJS through tsx (tsx transpiles it to require(), e.g. build scripts in client repos).
+  const { CommitParser } = await import('conventional-commits-parser');
+  const parser = new CommitParser(withLegacyNotesPattern(parserOpts as ParserOptions));
   return stdout
     .split(`${DELIMITER}\n`)
     .map((commit) => commit.trim())
     .filter(Boolean)
-    .map((commit) => parseCommit(commit, parserOpts))
+    .map((commit) => parser.parse(commit))
     .filter((commit): commit is Commit => Boolean(commit));
 }
 
-function parseCommit(commit: string, parserOpts: unknown): Commit | null {
-  const parserWithSync = conventionalCommitsParser as typeof conventionalCommitsParser & {
-    sync: (rawCommit: string, options: unknown) => Commit | null;
-  };
-
-  return parserWithSync.sync(commit, parserOpts);
+/**
+ * conventional-commits-parser >= 6 only recognizes notes (e.g. `BREAKING CHANGE:`) at the start of a line
+ * (optionally after `* `). Up to v5, leading whitespace was allowed as well, e.g. an indented footer.
+ * A missed breaking change leads to a too small version bump, so the previous, more tolerant pattern is kept
+ * unless the preset defines its own `notesPattern`.
+ */
+export function withLegacyNotesPattern(options: ParserOptions | undefined): ParserOptions {
+  if (options?.notesPattern) return options;
+  return { ...options, notesPattern: (keywords: string) => new RegExp(`^[\\s|*]*(${keywords})[:\\s]+(.*)`) };
 }
 
 function runGitLog(args: string[]): Promise<string> {

@@ -1,6 +1,5 @@
-import chalk from 'chalk';
 import { lastSemverTag } from './git-helpers.js';
-import { debug, info } from './logger.js';
+import { debug, info, style } from './logger.js';
 import { BaseContext, Channel, LastVersionOptions, OutputFormat, ProjectType, VersionResult } from './models.js';
 import { nxAffectedProjects } from './next-version/nx-helpers.js';
 import { writeFile } from './utils.js';
@@ -19,7 +18,7 @@ export async function lastVersion(context: BaseContext, options: LastVersionOpti
   const ignoreBranch = !!options.channel;
   const lastTag = await lastSemverTag({ channel, ignoreBranch });
 
-  debug(options.debug, `current version is ${chalk.blueBright.bold(lastTag)}`);
+  debug(options.debug, `current version is ${style(['blueBright', 'bold'], lastTag)}`);
 
   const packageTags: VersionResult[] = lastTag ? [{ tag: lastTag, version: lastTag }] : [];
   if (options.workspace === 'nx') {
@@ -45,7 +44,7 @@ async function lastVersionNx(
   const nextVersionResult: VersionResult[] = [];
 
   const getLastVersion = async (project: string) => {
-    info(!isOutputJson, `run for ${chalk.bold(project)}`);
+    info(!isOutputJson, `run for ${style('bold', project)}`);
     const result = await lastSemverTag({ tagPrefix: `${project}/`, channel, ignoreBranch });
     if (result?.length) {
       nextVersionResult.push({ project, tag: `${project}/${result}`, version: result });

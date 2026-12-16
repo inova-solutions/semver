@@ -1,4 +1,4 @@
-import chalk from 'chalk';
+import { styleText } from 'node:util';
 import { CLI_NAME } from './constants.js';
 
 let jsonOutput = false;
@@ -13,18 +13,18 @@ export function setJsonOutput(enabled: boolean): void {
 }
 
 export function debug(enabled: boolean, text: string): void {
-  const prefix = chalk.magenta.bold(CLI_NAME);
+  const prefix = style(['magenta', 'bold'], CLI_NAME);
   if (enabled) log(`${prefix} : ${text}`);
 }
 
 export function info(enabled: boolean, text: string): void {
-  const prefix = chalk.magenta.bold(CLI_NAME);
+  const prefix = style(['magenta', 'bold'], CLI_NAME);
   if (enabled) log(`${prefix} : ${text}`);
 }
 
 export function warn(text: string): void {
-  const prefix = chalk.magenta.bold(CLI_NAME);
-  log(`${prefix} : ${chalk.yellowBright.bold(text)}`);
+  const prefix = style(['magenta', 'bold'], CLI_NAME);
+  log(`${prefix} : ${style(['yellowBright', 'bold'], text)}`);
 }
 
 /**
@@ -38,4 +38,12 @@ export function json(value: unknown): void {
 function log(text: string): void {
   if (jsonOutput) console.error(text);
   else console.log(text);
+}
+
+/**
+ * Formats a value for the terminal (colors are applied only if the output supports them).
+ * Unlike `styleText`, any value is accepted and converted to a string, e.g. an undefined tag.
+ */
+export function style(format: Parameters<typeof styleText>[0], value: unknown): string {
+  return styleText(format, String(value));
 }

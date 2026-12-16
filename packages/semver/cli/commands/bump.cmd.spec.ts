@@ -18,6 +18,7 @@ vi.mock('../../lib/logger.js', () => ({
   json: vi.fn(),
   setJsonOutput: vi.fn(),
   warn: vi.fn(),
+  style: (_format: unknown, value: unknown) => String(value),
 }));
 
 describe('bump command', () => {

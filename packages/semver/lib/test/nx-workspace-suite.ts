@@ -13,7 +13,7 @@ import { release } from '../release.js';
 import { nxAffectedProjects, nxProjectRoot } from '../next-version/nx-helpers.js';
 import { initGit, push } from './git-utils.js';
 import { mkdirSync, readFileSync, writeFileSync } from 'fs';
-import execa from 'execa';
+import { execa } from 'execa';
 
 export interface NxWorkspace {
   nxVersion: NxVersion;

@@ -1,5 +1,4 @@
 import { Command } from 'commander';
-import chalk from 'chalk';
 import {
   nextVersion,
   getConfig,
@@ -9,7 +8,7 @@ import {
   isDetachedHead,
   BaseContext,
 } from '../../lib/index.js';
-import { debug, info, json, setJsonOutput } from '../../lib/logger.js';
+import { debug, info, json, setJsonOutput, style } from '../../lib/logger.js';
 
 /**
  * Adds a subcommand to the program for emitting the next version.
@@ -57,7 +56,7 @@ async function handleCommand(options: NextVersionOptions) {
 
   debug(options.debug, `current branch is ${currentBranch}`);
   debug(options.debug && (await isDetachedHead()), `HEAD is detached: true`);
-  debug(options.debug, `release channel is ${chalk.blueBright.bold(channel)}`);
+  debug(options.debug, `release channel is ${style(['blueBright', 'bold'], channel)}`);
 
   ctx = await nextVersion(ctx, options);
   // no context in a pull request build, the warning was already printed by `nextVersion`
@@ -66,5 +65,8 @@ async function handleCommand(options: NextVersionOptions) {
   if (isOutputJson) json(ctx);
 
   if (ctx.versions)
-    info(!isOutputJson, `next version(s): ${chalk.greenBright.bold(ctx.versions.map((v) => v.tag).join(', '))}`);
+    info(
+      !isOutputJson,
+      `next version(s): ${style(['greenBright', 'bold'], ctx.versions.map((v) => v.tag).join(', '))}`,
+    );
 }

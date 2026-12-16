@@ -1,10 +1,10 @@
 import { isAbsolute } from 'path';
 import { pathToFileURL } from 'url';
-import { Commit } from 'conventional-commits-parser';
+import type { Commit } from 'conventional-commits-parser';
 
 export async function loadPreset(preset: string): Promise<PresetResolverResult> {
   const createPreset = await loadPresetFactory(preset);
-  const config = createPreset.length > 0 ? await loadCallbackPreset(createPreset) : await createPreset();
+  const config = createPreset.length > 0 ? await invokePresetWithArgument(createPreset) : await createPreset();
 
   return presetResolver(config);
 }
@@ -91,30 +91,66 @@ function isPresetFactory(presetFactory: unknown): presetFactory is PresetFactory
   return typeof presetFactory === 'function';
 }
 
-function loadCallbackPreset(createPreset: PresetFactory): Promise<PresetResolverResult> {
+/**
+ * Invokes a preset factory that declares a parameter. Legacy presets expect a callback
+ * (`(cb) => cb(null, config)`), current presets expect an optional config object
+ * (`createPreset(config)`) and return the preset. Both are supported: the factory gets the
+ * callback, and a returned value wins over the callback.
+ */
+function invokePresetWithArgument(createPreset: PresetFactory): Promise<PresetResolverResult> {
   return new Promise((resolve, reject) => {
-    createPreset((error: Error | null | undefined, config: PresetResolverResult) => {
-      if (error) {
-        reject(error);
-        return;
-      }
+    let settled = false;
+    const settle = (error: unknown, config?: PresetResolverResult) => {
+      if (settled) return;
+      settled = true;
+      if (error) reject(error);
+      else resolve(config);
+    };
 
-      resolve(config);
-    });
+    let returned: unknown;
+    try {
+      returned = createPreset((error: Error | null | undefined, config: PresetResolverResult) => settle(error, config));
+    } catch (error) {
+      settle(error);
+      return;
+    }
+
+    if (returned !== undefined) {
+      Promise.resolve(returned as PresetResolverResult).then(
+        (config) => settle(undefined, config),
+        (error: unknown) => settle(error),
+      );
+    }
   });
 }
 
 type PresetFactory = {
   (): PresetResolverResult | Promise<PresetResolverResult>;
-  (callback: (error: Error | null | undefined, config: PresetResolverResult) => void): void;
+  (callback: (error: Error | null | undefined, config: PresetResolverResult) => void): unknown;
 };
 
+/**
+ * A loaded preset. conventional-changelog presets >= v8 (e.g. `conventional-changelog-angular` 8/9)
+ * provide `parser` and `whatBump`; older presets provide `parserOpts` and `recommendedBumpOpts`.
+ */
 export interface PresetResolverResult {
-  recommendedBumpOpts: {
-    whatBump: WhatBump;
-    parserOpts: unknown;
+  parser?: unknown;
+  whatBump?: WhatBump;
+  recommendedBumpOpts?: {
+    whatBump?: WhatBump;
+    parserOpts?: unknown;
   };
-  parserOpts: unknown;
+  parserOpts?: unknown;
+}
+
+/** The function that determines the bump level, for both preset shapes. */
+export function presetWhatBump(preset: PresetResolverResult): WhatBump | undefined {
+  return preset.whatBump ?? preset.recommendedBumpOpts?.whatBump;
+}
+
+/** The options for conventional-commits-parser, for both preset shapes. */
+export function presetParserOptions(preset: PresetResolverResult): unknown {
+  return preset.recommendedBumpOpts?.parserOpts ?? preset.parser ?? preset.parserOpts;
 }
 
 export interface WhatBumpResult {
