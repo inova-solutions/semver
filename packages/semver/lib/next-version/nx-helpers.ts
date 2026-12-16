@@ -77,7 +77,12 @@ export async function nxProjectRoot(project: string): Promise<string> {
         reject(error);
         return;
       }
-      resolve((JSON.parse(stdout) as { root: string }).root);
+      // parse inside try: an exception in this callback would never settle the promise (the run would hang)
+      try {
+        resolve((JSON.parse(stdout) as { root: string }).root);
+      } catch {
+        reject(new Error(`The command "${cmd}" does not return the expected output: ${stdout}`));
+      }
     });
   });
 }
