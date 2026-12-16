@@ -43,19 +43,14 @@ async function lastVersionNx(
   const projects = await nxAffectedProjects(undefined, projectType);
   const nextVersionResult: VersionResult[] = [];
 
-  const getLastVersion = async (project: string) => {
+  // sequential on purpose; without projects there is nothing to do (no "undefined/" tag prefix)
+  for (const project of projects) {
     info(!isOutputJson, `run for ${style('bold', project)}`);
     const result = await lastSemverTag({ tagPrefix: `${project}/`, channel, ignoreBranch });
     if (result?.length) {
       nextVersionResult.push({ project, tag: `${project}/${result}`, version: result });
     }
-    const nextProjectIndex = projects.indexOf(project) + 1;
-    if (nextProjectIndex < projects.length) {
-      await getLastVersion(projects[nextProjectIndex]);
-    }
-  };
+  }
 
-  await getLastVersion(projects[0]);
-
-  return nextVersionResult.filter((r) => !!r);
+  return nextVersionResult;
 }

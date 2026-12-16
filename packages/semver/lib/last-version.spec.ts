@@ -5,6 +5,7 @@ import { LastVersionOptions } from './models.js';
 import { gitCheckout, gitCommits, gitRepo, gitTagVersion } from './test/git-utils.js';
 import { lastVersion } from './last-version.js';
 import { ERRORS } from './constants.js';
+import * as nxHelpers from './next-version/nx-helpers.js';
 
 describe('nextVersion', () => {
   beforeEach(() => {
@@ -29,6 +30,18 @@ describe('nextVersion', () => {
 
     // assert
     expect(ctx.versions[0].version).toEqual('1.0.0-beta.2');
+  });
+
+  it('nx workspace without projects only returns the version of the repository', async () => {
+    vi.spyOn(nxHelpers, 'nxAffectedProjects').mockResolvedValue([]);
+    const { cwd } = await gitRepo(false);
+    await commitAndTag('feat: first feat', '1.0.0-beta.1', cwd);
+    // left over by older versions, which used the prefix "undefined/" without affected projects
+    await gitTagVersion('undefined/1.0.0-beta.1', undefined, { cwd });
+
+    const ctx = await testLastVersion(cwd, { workspace: 'nx' });
+
+    expect(ctx.versions).toEqual([{ tag: '1.0.0-beta.1', version: '1.0.0-beta.1' }]);
   });
 
   it('should throw error for unknown branch', async () => {

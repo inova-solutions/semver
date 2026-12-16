@@ -118,7 +118,9 @@ async function nextVersionNx(
   const projects = await nxAffectedProjects(lastTag ? `${mainTagPrefix}${lastTag}` : undefined, options.projectType);
   const nextVersionResult: VersionResult[] = [];
 
-  const getNextVersion = async (project: string) => {
+  // sequential on purpose (nextVersion changes the shared context); without affected projects there is
+  // nothing to do: an "undefined/" tag prefix would create tags like "undefined/1.0.0-beta.1"
+  for (const project of projects) {
     info(!isOutputJson, `run for ${style('bold', project)}`);
     const versions = (
       await nextVersion(context, {
@@ -130,13 +132,7 @@ async function nextVersionNx(
     if (versions?.length) {
       nextVersionResult.push({ project, tag: versions[0].tag, version: versions[0].version });
     }
-    const nextProjectIndex = projects.indexOf(project) + 1;
-    if (nextProjectIndex < projects.length) {
-      await getNextVersion(projects[nextProjectIndex]);
-    }
-  };
+  }
 
-  await getNextVersion(projects[0]);
-
-  return nextVersionResult.filter((r) => !!r);
+  return nextVersionResult;
 }
